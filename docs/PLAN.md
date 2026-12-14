@@ -28,4 +28,4 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [ ] Étape 16 — Explications (`docs/EXPLICATIONS.md`)
 
 ## Prochaine étape
-Étape 4 — Interface : menu. Ajouter dans `gui.py` un écran de menu avec les deux modes de l'énoncé (« Humain contre IA » et « IA 1 contre IA 2 ») et un moyen de revenir au menu depuis la partie. À ce stade les modes ne sont pas encore branchés sur une IA (elle n'existe pas) : le menu mène à l'écran de jeu actuel. Les têtes du robot (`assets/`, même style que `jack_tetes.jpeg`) remplaceront la tête provisoire dessinée par code dès qu'elles seront fournies.
+Étape 4 — Interface : menu. Ajouter dans `gui.py` un écran de menu avec les deux modes de l'énoncé (« Humain contre IA » et « IA 1 contre IA 2 ») et un moyen de revenir au menu depuis la partie. À ce stade les modes ne sont pas encore branchés sur une IA (elle n'existe pas) : le menu mène à l'écran de jeu actuel.

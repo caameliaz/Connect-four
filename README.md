@@ -34,6 +34,9 @@ python main.py             # interface graphique (à partir de l'étape 3)
 python test_core.py        # tests
 ```
 
+## Crédits
+Le décor du jardin (herbe, buissons, lanternes, vases) vient du pack « Pixel Art Top Down - Basic v1.2.3 » (itch.io), déjà utilisé dans le projet Sokoban. Les têtes de Jack et du robot sont des images générées pour le projet.
+
 ## Organisation
 
 ```
