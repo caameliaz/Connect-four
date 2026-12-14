@@ -1,6 +1,6 @@
 # CLAUDE.md — Connect Four (Problem Solving, M1 Visual Computing, USTHB)
 
-Projet Python 3 + Pygame (Projet 4 : jeu Puissance 4 avec Minimax et élagage alpha-bêta), réalisé par Camelia. Le travail se fait en plusieurs sessions, donc tout doit être traçable dans le dépôt : https://github.com/caameliaz/Connect-four, branche `main`.
+Projet Python 3 + Pygame (Projet 4 : jeu Puissance 4 avec Minimax et élagage alpha-bêta). Le travail se fait en plusieurs sessions, donc tout doit être traçable dans le dépôt : https://github.com/caameliaz/Connect-four, branche `main`.
 
 ## 1. Sources de vérité (à lire dans cet ordre en reprenant le travail)
 1. `docs/PLAN.md` — la checklist des étapes. Elle dit ce qui est fait et ce qui vient ensuite.
@@ -31,7 +31,7 @@ Projet Python 3 + Pygame (Projet 4 : jeu Puissance 4 avec Minimax et élagage al
 
 ```
 # Session NN — AAAA-MM-JJ
-- Auteur : <git config user.name>
+- Auteur : cam
 - Étape(s) du plan : <numéros>
 - Statut en fin de session : terminé | en cours (préciser où on s'est arrêté)
 
@@ -72,7 +72,7 @@ docs/                      PDF, SPEC.md, PLAN.md, logs/, EXPLICATIONS.md (derni�
 connect_four.py            classe ConnectFourBoard (plateau, règles, heuristiques)
 play.py                    classe Play (tour humain, tour de l'IA, MinimaxAlphaBetaPruning)
 gui.py                     interface Pygame
-main.py                    point d'entrée : python main.py  (--console pour le mode texte)
-test_core.py               tests console
+main.py                    point d'entrée : python main.py
+test_core.py               tests (simples assert)
 ```
 Lancer : `python main.py` · Tester : `python test_core.py`

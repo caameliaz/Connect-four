@@ -1,12 +1,13 @@
 # Point d'entrée du programme.
-# Usage : python main.py           -> lance l'interface graphique (Pygame, sera ajoutée aux étapes 8 et 9)
-#         python main.py --console -> mode console (sera ajouté à l'étape 6)
+# Usage : python main.py  -> lance l'interface graphique (Pygame)
+# (le menu avec les deux modes sera ajouté à l'étape 4)
 
-import sys
+from gui import Game
 
 
 def main():
-    pass
+    jeu = Game()
+    jeu.run()
 
 
 if __name__ == "__main__":

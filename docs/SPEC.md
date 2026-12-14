@@ -143,5 +143,10 @@ End
 ---
 
 ## 4. Choix du groupe (hors énoncé)
-- Interface : Pygame, thème de Jack le chat roux au bonnet vert et ambiance bois (comme dans les projets précédents). Le détail sera décidé à l'étape de l'interface et noté ici.
+- Interface : Pygame (l'énoncé demande une « application » avec les deux modes ci-dessus).
+- Thème : Jack, le chat roux au bonnet vert des projets précédents, et une ambiance bois rustique et colorée.
+- Pièces : des pièces rustiques avec une tête de chat au centre, comme le visage sur une pièce de monnaie. Joueur 1 (humain) = tête de Jack, bord orange. Joueur 2 (IA) = tête de Jack robot (même bonnet vert), bord bleu métal. Chaque joueur a ainsi sa couleur, comme le demande l'énoncé. Pour le mode IA 1 contre IA 2, les deux joueurs sont des robots, de couleurs différentes.
+- Images fournies par l'étudiante (générées comme les sprites des projets précédents, à partir de `njack.png` comme référence de style) : Jack et Jack robot, chacun avec les poses « de face », « content » et « triste », fond transparent, sans texte. En attendant les images, l'interface utilise des pièces dessinées par code.
+- Pas de mode console : l'énoncé ne le demande pas. Les tests des règles et de l'algorithme sont de simples scripts `assert`.
+- Extras (réactions, vitesse, nœuds et temps, menu de profondeur et d'heuristique) : seulement dans les étapes bonus 11 à 14 de `docs/PLAN.md`, après la relecture de l'énoncé. Avant ces étapes, la profondeur de recherche est une valeur fixe dans le code et l'IA 1 utilise l'heuristique 1, l'IA 2 l'heuristique 2.
 - Code : bibliothèque standard Python + `pygame` uniquement.

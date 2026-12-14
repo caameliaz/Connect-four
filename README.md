@@ -25,13 +25,12 @@ Voir `docs/PLAN.md`. À ce stade, seule la mise en place (étape 0) est faite : 
    git clone https://github.com/caameliaz/Connect-four.git
    cd Connect-four
    ```
-3. L'interface graphique demandera `pygame` (`pip install pygame`) : ce sera nécessaire à partir de l'étape 8.
+3. L'interface graphique demandera `pygame` (`pip install pygame`) : ce sera nécessaire à partir de l'étape 3.
 
 ## Lancer
 
 ```
-python main.py             # interface graphique (à partir de l'étape 8)
-python main.py --console   # mode texte (à partir de l'étape 6)
+python main.py             # interface graphique (à partir de l'étape 3)
 python test_core.py        # tests
 ```
 
