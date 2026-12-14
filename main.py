@@ -1,6 +1,6 @@
 # Point d'entrée du programme.
 # Usage : python main.py  -> lance l'interface graphique (Pygame)
-# (le menu avec les deux modes sera ajouté à l'étape 4)
+# (accueil, choix du mode « Humain contre IA » ou « IA 1 contre IA 2 », puis la partie)
 
 from gui import Game
 

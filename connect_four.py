@@ -41,28 +41,33 @@ class ConnectFourBoard:
         self.board[row][col] = piece
         return True
 
-    def win(self, piece):
-        # Vrai si le joueur qui a le pion piece a aligné 4 pions
-        # (horizontale, verticale, diagonale ou anti-diagonale).
+    def getWinningLine(self, piece):
+        # Retourne les 4 cases (row, col) alignées par le joueur piece, dans l'ordre, ou une liste vide
+        # s'il n'a pas gagné. Sert à win(), et à l'interface pour tracer la barre sur les 4 pions.
         # Pour chaque case, on regarde les 4 directions : droite, bas, diagonale bas-droite
         # et anti-diagonale bas-gauche.
         directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
         for row in range(ROWS):
             for col in range(COLS):
                 for d_row, d_col in directions:
-                    nb_pions = 0
+                    cases = []
                     for k in range(4):
                         r = row + k * d_row
                         c = col + k * d_col
-                        # On sort si la case est en dehors du plateau.
+                        # On sort si la case est en dehors du plateau ou si ce n'est pas un pion de piece.
                         if r < 0 or r >= ROWS or c < 0 or c >= COLS:
                             break
                         if self.board[r][c] != piece:
                             break
-                        nb_pions += 1
-                    if nb_pions == 4:
-                        return True
-        return False
+                        cases.append((r, c))
+                    if len(cases) == 4:
+                        return cases
+        return []
+
+    def win(self, piece):
+        # Vrai si le joueur qui a le pion piece a aligné 4 pions
+        # (horizontale, verticale, diagonale ou anti-diagonale).
+        return len(self.getWinningLine(piece)) == 4
 
     def gameOver(self):
         # Vrai si l'un des deux joueurs a gagné, ou si le plateau est plein (match nul).

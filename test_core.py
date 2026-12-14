@@ -1,5 +1,5 @@
 # Tests avec de simples assert (pas de pytest).
-# Sera rempli au fur et à mesure des étapes 1, 2, 5, 6 et 7.
+# Sera rempli au fur et à mesure des étapes 1, 2, 6, 7 et 8.
 
 from connect_four import ConnectFourBoard, ROWS, COLS
 
@@ -142,6 +142,21 @@ def test_match_nul():
     assert b.gameOver() == True
 
 
+def test_ligne_gagnante():
+    # getWinningLine donne les 4 cases dans l'ordre, ou une liste vide.
+    b = ConnectFourBoard()
+    assert b.getWinningLine(1) == []
+    poser(b, [(5, 0, 1), (5, 1, 1), (5, 2, 1), (5, 3, 1)])
+    assert b.getWinningLine(1) == [(5, 0), (5, 1), (5, 2), (5, 3)]
+    assert b.getWinningLine(2) == []
+    b = ConnectFourBoard()
+    poser(b, [(2, 3, 2), (3, 4, 2), (4, 5, 2), (5, 6, 2)])
+    assert b.getWinningLine(2) == [(2, 3), (3, 4), (4, 5), (5, 6)]
+    b = ConnectFourBoard()
+    poser(b, [(5, 4, 2), (4, 4, 2), (3, 4, 2), (2, 4, 2)])
+    assert b.getWinningLine(2) == [(2, 4), (3, 4), (4, 4), (5, 4)]
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
@@ -157,4 +172,5 @@ if __name__ == "__main__":
     test_alignement_coupe_par_adversaire()
     test_victoire_au_bord()
     test_match_nul()
+    test_ligne_gagnante()
     print("Tous les tests passent.")

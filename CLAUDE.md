@@ -71,7 +71,10 @@ README.md                  présentation et lancement
 docs/                      PDF, SPEC.md, PLAN.md, logs/, EXPLICATIONS.md (dernière étape)
 connect_four.py            classe ConnectFourBoard (plateau, règles, heuristiques)
 play.py                    classe Play (tour humain, tour de l'IA, MinimaxAlphaBetaPruning)
-gui.py                     interface Pygame
+gui.py                     interface Pygame (accueil, choix du mode, partie)
+theme.py                   design system (style de chess) : couleurs, police, bois, cartes, boutons
+assets_loader.py           chargement des têtes et des pièces des personnages
+assets/                    images fournies (têtes et pièces de Jack et des robots)
 main.py                    point d'entrée : python main.py
 test_core.py               tests (simples assert)
 ```

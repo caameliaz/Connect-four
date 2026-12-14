@@ -30,19 +30,22 @@ Voir `docs/PLAN.md`. À ce stade, seule la mise en place (étape 0) est faite : 
 ## Lancer
 
 ```
-python main.py             # interface graphique (à partir de l'étape 3)
+python main.py             # interface graphique
 python test_core.py        # tests
 ```
 
 ## Crédits
-Le décor du jardin (herbe, buissons, lanternes, vases) vient du pack « Pixel Art Top Down - Basic v1.2.3 » (itch.io), déjà utilisé dans le projet Sokoban. Les têtes de Jack et du robot sont des images générées pour le projet.
+Le style de l'interface (fond brun, bois, laiton, cartes, boutons) reprend le style « Cavalier Jack » du projet chess. Les têtes et les pièces des personnages sont des images générées pour le projet.
 
 ## Organisation
 
 ```
 connect_four.py   classe ConnectFourBoard (plateau, règles, heuristiques)
 play.py           classe Play (humanTurn, computerTurn, MinimaxAlphaBetaPruning)
-gui.py            interface Pygame
+gui.py            interface Pygame (accueil, choix du mode, partie)
+theme.py          design system : couleurs, police, bois et laiton dessinés par le code
+assets_loader.py  chargement des têtes et des pièces des personnages
+assets/           images de Jack et des robots (têtes, pièces)
 main.py           point d'entrée
 test_core.py      tests
 docs/             énoncé et cours (PDF), SPEC.md, PLAN.md, logs/
