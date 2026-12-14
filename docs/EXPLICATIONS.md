@@ -1,0 +1,79 @@
+# Explications du projet Connect Four
+
+Ce document explique, étape par étape, ce qu'on a fait et surtout **pourquoi**. Il est écrit pour être lu facilement par quelqu'un qui n'a pas vu le code. Il est mis à jour à chaque étape terminée.
+
+## 1. Le sujet en deux phrases
+Le Projet 4 demande de programmer le **Puissance 4** (7 colonnes, 6 lignes, il faut aligner 4 pions) avec une intelligence artificielle qui choisit ses coups grâce à l'algorithme **Minimax avec élagage alpha-bêta** (chapitre 4 du cours). L'application a deux modes : **Humain contre IA** et **IA 1 contre IA 2** (deux IA avec des heuristiques différentes).
+
+L'énoncé impose deux classes :
+- `ConnectFourBoard` : le plateau et les règles (`board`, `getPossibleMoves`, `makeMove`, `win`, `gameOver`, `heuristicEval`) ;
+- `Play` : le déroulement (`humanTurn`, `computerTurn`, `MinimaxAlphaBetaPruning`).
+
+## 2. Les fichiers
+| Fichier | Rôle |
+|---|---|
+| `connect_four.py` | la classe `ConnectFourBoard` : **toutes** les règles du jeu sont ici et nulle part ailleurs |
+| `play.py` | la classe `Play` et l'algorithme alpha-bêta (étapes 8 et 9) |
+| `gui.py` | l'interface Pygame (accueil, choix du mode, partie) |
+| `theme.py` | le « design system » : couleurs, police, bois, cartes, boutons |
+| `assets_loader.py` | chargement des images des personnages (têtes et pièces) |
+| `main.py` | point d'entrée : `python main.py` |
+| `test_core.py` | les tests (de simples `assert`) : `python test_core.py` |
+
+**Pourquoi toutes les règles au même endroit ?** Si l'interface, l'IA et les tests recalculaient chacun « qui a gagné ? », on aurait trois versions possibles de la règle, donc des bugs. Ici, l'interface et l'IA *demandent* à `ConnectFourBoard`.
+
+## 3. Étape par étape
+
+### Étapes 1 et 2 — Le plateau et les règles (`connect_four.py`)
+**Ce qu'on fait.** `board` est une matrice de 6 lignes × 7 colonnes. `0` = case vide, `1` = pion du joueur 1, `2` = pion du joueur 2. La ligne 0 est en haut, la ligne 5 en bas.
+
+- `getPossibleMoves()` : pour chaque colonne qui n'est pas pleine, renvoie la case `(row, col)` où le pion tomberait, c'est-à-dire la case vide la plus basse. Il y a au plus 7 coups possibles.
+- `makeMove(row, col, piece)` : pose le pion si `(row, col)` fait partie des coups possibles, sinon refuse (renvoie `False`). On ne peut donc pas tricher en posant un pion en l'air.
+- `win(piece)` : pour chaque case et chacune des 4 directions (droite, bas, deux diagonales), on regarde si 4 pions de `piece` se suivent.
+- `gameOver()` : vrai si quelqu'un a gagné, ou s'il n'y a plus de coup possible (match nul).
+
+**Pourquoi 4 directions suffisent.** Un alignement se lit toujours dans un sens ; on part de son premier pion (en haut à gauche) et on regarde vers la droite, vers le bas ou en diagonale vers le bas. Les autres sens donneraient les mêmes alignements.
+
+**Vérification.** `test_core.py` : plateau vide, chute des pions, coup refusé, colonne pleine, victoires dans les 4 directions et au bord, 3 pions ne suffisent pas, alignement coupé par l'adversaire, match nul.
+
+*Petit ajout hors énoncé :* `getWinningLine(piece)` renvoie les 4 cases gagnantes. `win` s'en sert, et l'interface s'en sert pour tracer la barre dorée sur les 4 pions.
+
+### Étapes 3 à 5c — L'interface
+**Ce qu'on fait.** Une fenêtre Pygame avec trois écrans : accueil, choix du mode, partie. Le plateau est en bois avec 42 trous, la face avant passe devant les pions (on les voit tomber à travers les trous, comme sur un vrai Puissance 4). Les pièces sont des pièces de métal avec la tête du personnage. À droite, un panneau montre qui joue, le nombre de coups, le dernier coup et des cases réservées aux infos de l'IA.
+
+**Pourquoi.** Voir le jeu tôt permet de vérifier les règles à l'écran. Le style (bois, laiton, cartes) est celui du projet précédent (Knight's Tour) pour avoir une identité visuelle commune. Tout ce qui est apparence est dans `theme.py`, pour changer le style à un seul endroit.
+
+**À noter.** Pour l'instant, dans les deux modes, c'est la souris qui joue les deux camps : l'IA sera branchée aux étapes 9 et 10.
+
+### Étape 6 — Heuristique 1 : `heuristicEval(piece)`
+**Le problème.** Minimax ne peut pas explorer tout l'arbre du jeu (beaucoup trop grand). Il s'arrête donc à une profondeur limite et, là, il lui faut un **nombre** qui dit « cet état est bon ou mauvais pour moi ». C'est le rôle de `heuristicEval`.
+
+**Ce que dit le cours.** Dans le chapitre 4, Exemple 3 (Tic-tac-toe), l'heuristique est :
+
+> HEURISTIC-EVAL(s) = X(s) − O(s)
+> X(s) = nombre de lignes gagnantes encore possibles pour MAX, O(s) = celles de l'adversaire.
+
+Une ligne gagnante est « encore possible » pour un joueur si elle ne contient **aucun pion de l'adversaire**.
+
+**Notre adaptation au Puissance 4.** Une « ligne » est un groupe de 4 cases alignées. Il y en a **69** : 24 horizontales, 21 verticales, 12 diagonales et 12 anti-diagonales. On les calcule une seule fois au chargement du fichier (`FENETRES`), puis `heuristicEval` les parcourt :
+
+- si la ligne ne contient aucun pion adverse, elle compte pour moi ;
+- si elle ne contient aucun de mes pions, elle compte pour l'adversaire ;
+- résultat = mes lignes − lignes de l'adversaire.
+
+**Exemple.** Plateau vide : chacun a 69 lignes, résultat 0. Je pose un pion en bas au centre : l'adversaire perd 7 lignes (4 horizontales, 1 verticale, 2 diagonales passent par cette case), donc le résultat vaut **+7** pour moi et **−7** pour lui. Un pion dans le coin ne bloque que 3 lignes : il vaut moins, ce qui correspond bien à l'intuition qu'il vaut mieux jouer au centre.
+
+**Un ajout nécessaire : la victoire.** Avec la seule formule, un alignement de 4 pions ne vaut pas plus qu'une simple ligne possible, et l'IA ne chercherait pas à gagner. Si un joueur a déjà aligné 4 pions, la fonction renvoie donc `VICTOIRE` (1000, bien plus grand que n'importe quelle différence de lignes, qui reste entre −69 et 69) ou `−VICTOIRE` si c'est l'adversaire.
+
+**Pourquoi c'est efficace.** Les 69 lignes sont préparées une fois pour toutes. Une évaluation lit au plus 276 cases : environ 35 microsecondes. C'est important car Minimax appelle cette fonction des milliers de fois par coup.
+
+**Vérification.** Tests : 69 lignes, plateau vide = 0, pion central = +7 / −7, pion de coin = 3, symétrie (ce qui est bon pour l'un est mauvais pour l'autre du même montant), victoire = ±1000, une ligne bloquée par l'adversaire fait baisser la valeur.
+
+## 4. Ce qui reste à faire
+- **Étape 7** : une 2ᵉ heuristique, différente de la 1 (obligatoire pour le mode IA 1 contre IA 2).
+- **Étape 8** : `MinimaxAlphaBetaPruning`, fidèle à la Figure 4.13 du cours.
+- **Étape 9** : la classe `Play` et le mode Humain contre IA.
+- **Étape 10** : le mode IA 1 contre IA 2.
+- **Étape 11** : relecture de l'énoncé, ligne par ligne.
+
+Ce fichier sera complété à chacune de ces étapes.

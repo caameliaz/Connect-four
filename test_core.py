@@ -1,7 +1,7 @@
 # Tests avec de simples assert (pas de pytest).
 # Sera rempli au fur et à mesure des étapes 1, 2, 6, 7 et 8.
 
-from connect_four import ConnectFourBoard, ROWS, COLS
+from connect_four import ConnectFourBoard, ROWS, COLS, FENETRES, VICTOIRE
 
 
 def poser(board, liste):
@@ -157,6 +157,61 @@ def test_ligne_gagnante():
     assert b.getWinningLine(2) == [(2, 4), (3, 4), (4, 4), (5, 4)]
 
 
+def test_nombre_de_lignes_gagnantes():
+    # 24 horizontales + 21 verticales + 12 diagonales + 12 anti-diagonales = 69
+    assert len(FENETRES) == 69
+    for fenetre in FENETRES:
+        assert len(fenetre) == 4
+
+
+def test_heuristique_plateau_vide():
+    # Au début, chaque joueur a les 69 lignes possibles : 69 - 69 = 0.
+    b = ConnectFourBoard()
+    assert b.heuristicEval(1) == 0
+    assert b.heuristicEval(2) == 0
+
+
+def test_heuristique_un_pion_au_centre():
+    # Un pion en bas au centre (5, 3) bloque 7 lignes de l'adversaire
+    # (4 horizontales, 1 verticale, 1 diagonale, 1 anti-diagonale) : 69 - 62 = 7.
+    b = ConnectFourBoard()
+    poser(b, [(5, 3, 1)])
+    assert b.heuristicEval(1) == 7
+    assert b.heuristicEval(2) == -7
+
+
+def test_heuristique_pion_dans_un_coin():
+    # Un pion dans le coin bas-gauche (5, 0) ne bloque que 3 lignes de l'adversaire
+    # (1 horizontale, 1 verticale, 1 diagonale) : il vaut 3, moins qu'un pion au centre (7).
+    coin = ConnectFourBoard()
+    poser(coin, [(5, 0, 1)])
+    assert coin.heuristicEval(1) == 3
+
+
+def test_heuristique_symetrie():
+    # Ce qui est bon pour un joueur est mauvais pour l'autre, du même montant.
+    b = ConnectFourBoard()
+    poser(b, [(5, 3, 1), (5, 2, 2), (4, 3, 1), (5, 4, 2), (3, 3, 1)])
+    assert b.heuristicEval(1) == -b.heuristicEval(2)
+
+
+def test_heuristique_victoire():
+    b = ConnectFourBoard()
+    poser(b, [(5, 0, 1), (5, 1, 1), (5, 2, 1), (5, 3, 1)])
+    assert b.heuristicEval(1) == VICTOIRE
+    assert b.heuristicEval(2) == -VICTOIRE
+
+
+def test_heuristique_ligne_bloquee_par_adversaire():
+    # Deux pions de 1 côte à côte au centre ; un pion de 2 posé à côté bloque des lignes de 1 :
+    # l'état est moins bon pour 1 qu'avant.
+    b = ConnectFourBoard()
+    poser(b, [(5, 2, 1), (5, 3, 1)])
+    avant = b.heuristicEval(1)
+    poser(b, [(5, 4, 2)])
+    assert b.heuristicEval(1) < avant
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
@@ -173,4 +228,11 @@ if __name__ == "__main__":
     test_victoire_au_bord()
     test_match_nul()
     test_ligne_gagnante()
+    test_nombre_de_lignes_gagnantes()
+    test_heuristique_plateau_vide()
+    test_heuristique_un_pion_au_centre()
+    test_heuristique_pion_dans_un_coin()
+    test_heuristique_symetrie()
+    test_heuristique_victoire()
+    test_heuristique_ligne_bloquee_par_adversaire()
     print("Tous les tests passent.")

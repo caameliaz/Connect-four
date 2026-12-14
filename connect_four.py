@@ -8,6 +8,35 @@
 ROWS = 6
 COLS = 7
 
+# Valeur renvoyée par heuristicEval quand un joueur a déjà gagné (bien plus grande que n'importe
+# quelle différence de lignes possibles, qui reste entre -69 et 69).
+VICTOIRE = 1000
+
+
+def creer_fenetres():
+    # Liste de toutes les « lignes gagnantes » possibles : les groupes de 4 cases alignées
+    # (horizontales, verticales, diagonales et anti-diagonales). Il y en a 69 :
+    # 24 horizontales + 21 verticales + 12 diagonales + 12 anti-diagonales.
+    # On la calcule une seule fois : l'heuristique la réutilise à chaque évaluation.
+    fenetres = []
+    directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+    for row in range(ROWS):
+        for col in range(COLS):
+            for d_row, d_col in directions:
+                cases = []
+                for k in range(4):
+                    r = row + k * d_row
+                    c = col + k * d_col
+                    if r < 0 or r >= ROWS or c < 0 or c >= COLS:
+                        break
+                    cases.append((r, c))
+                if len(cases) == 4:
+                    fenetres.append(cases)
+    return fenetres
+
+
+FENETRES = creer_fenetres()
+
 
 class ConnectFourBoard:
 
@@ -78,6 +107,31 @@ class ConnectFourBoard:
         return False
 
     def heuristicEval(self, piece):
-        # Fonction heuristique : retourne un nombre qui évalue l'état pour le joueur piece
-        # (plus il est grand, meilleur est l'état pour ce joueur).
-        pass
+        # Heuristique 1, celle du cours (Chapitre 4, Exemple 3 du Tic-tac-toe) :
+        #     heuristicEval(s) = X(s) - O(s)
+        # X(s) = nombre de lignes gagnantes encore possibles pour piece (aucun pion adverse dedans),
+        # O(s) = nombre de lignes gagnantes encore possibles pour l'adversaire.
+        # Une « ligne » est un groupe de 4 cases alignées (les 69 de FENETRES).
+        # Plus le résultat est grand, meilleur est l'état pour le joueur piece.
+        # Si quelqu'un a déjà aligné 4 pions, on renvoie VICTOIRE (ou -VICTOIRE) : la formule seule
+        # ne verrait pas la différence entre un 4 aligné et une simple ligne encore possible.
+        adversaire = 3 - piece
+        mes_lignes = 0
+        lignes_adverses = 0
+        for fenetre in FENETRES:
+            mes_pions = 0
+            pions_adverses = 0
+            for r, c in fenetre:
+                if self.board[r][c] == piece:
+                    mes_pions += 1
+                elif self.board[r][c] == adversaire:
+                    pions_adverses += 1
+            if mes_pions == 4:
+                return VICTOIRE
+            if pions_adverses == 4:
+                return -VICTOIRE
+            if pions_adverses == 0:
+                mes_lignes += 1
+            if mes_pions == 0:
+                lignes_adverses += 1
+        return mes_lignes - lignes_adverses

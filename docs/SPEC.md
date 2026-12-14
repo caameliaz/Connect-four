@@ -55,6 +55,17 @@ Ce fichier est la source de vérité du projet. Il recopie **mot pour mot** l'é
 >
 > In terms of implementation, the utility function is replaced by the heuristic evaluation function, and the cut-off test is determined by whether the state is a terminal state or if the search depth reaches the specified limit.
 
+### 2.2 bis Exemple 3 du cours : l'heuristique du Tic-tac-toe (Chapitre 4, page 8, Figure 4.8) — extrait ajouté a posteriori
+
+> In the context of the Tic-tac-toe game, we can employ the following heuristic evaluation function (see Figure 4.9):
+> - Suppose the MAX player is playing with the cross (X).
+> - The starting player is the MAX player, striving to win the game.
+> - HEURISTIC-EVAL(s) = X(s) – O(s)
+>   X(s) represents the total of the MAX player's possible winning lines.
+>   O(s) represents the total of the opponent's possible winning lines.
+
+(Figure 4.8 : sur une grille où X a joué au centre-gauche et O en bas au milieu, « X has 6 possible win paths », « O has 5 possible win paths », donc HEURISTIC-EVAL(s) = X(s) − O(s) = 6 − 5 = 1. Une ligne gagnante est « possible » pour un joueur quand elle ne contient aucun pion de l'adversaire. Le cours utilise ensuite cette heuristique avec une profondeur limite de 2, Figure 4.9.)
+
 ### 2.3 MINIMAX Alpha-Beta Pruning (section 4.2.4, Figure 4.13)
 
 > α represents the best value (i.e., the highest value) that the maximizing player (MAX) can guarantee at the current level in the game tree. In other words, α is the lower bound on the possible values for MAX. The initial value of α is −∞.
