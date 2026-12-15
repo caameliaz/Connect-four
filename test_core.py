@@ -2,6 +2,7 @@
 # Sera rempli au fur et à mesure des étapes 1, 2, 6, 7 et 8.
 
 from connect_four import ConnectFourBoard, ROWS, COLS, FENETRES, VICTOIRE
+from play import Play, copier_plateau, coups_du_centre_vers_les_bords
 
 
 def poser(board, liste):
@@ -263,6 +264,110 @@ def test_heuristique_valeur_de_victoire_la_plus_grande():
     assert b.heuristicEval2(1) < VICTOIRE
 
 
+# ---------- Étape 8 : MinimaxAlphaBetaPruning ----------
+
+def partie_de_depart(coups):
+    # Joue une suite de colonnes (1 puis 2 puis 1...) pour obtenir un plateau de test.
+    b = ConnectFourBoard()
+    piece = 1
+    for col in coups:
+        for (row, c) in b.getPossibleMoves():
+            if c == col:
+                b.makeMove(row, c, piece)
+        if piece == 1:
+            piece = 2
+        else:
+            piece = 1
+    return b
+
+
+def minimax_sans_elagage(jeu, board, profondeur, est_max, compteur):
+    # Minimax "simple" sans alpha-bêta : sert seulement à vérifier que l'élagage ne change pas la valeur.
+    # compteur est une liste d'un seul nombre (le nombre de noeuds visités).
+    compteur[0] = compteur[0] + 1
+    if profondeur == 0 or board.gameOver():
+        return jeu.evaluer(board)
+    if est_max:
+        piece = jeu.piece_ia
+    else:
+        piece = jeu.adversaire(jeu.piece_ia)
+    meilleur = None
+    for (row, col) in board.getPossibleMoves():
+        successeur = copier_plateau(board)
+        successeur.makeMove(row, col, piece)
+        v = minimax_sans_elagage(jeu, successeur, profondeur - 1, not est_max, compteur)
+        if meilleur is None:
+            meilleur = v
+        elif est_max and v > meilleur:
+            meilleur = v
+        elif (not est_max) and v < meilleur:
+            meilleur = v
+    return meilleur
+
+
+def test_ordre_des_coups_centre_d_abord():
+    b = ConnectFourBoard()
+    colonnes = []
+    for (row, col) in coups_du_centre_vers_les_bords(b.getPossibleMoves()):
+        colonnes.append(col)
+    assert colonnes == [3, 2, 4, 1, 5, 0, 6]
+
+
+def test_ia_prend_la_victoire_immediate():
+    # L'IA (pion 2) a 3 pions alignés en bas : elle doit jouer en colonne 4 et gagner.
+    b = ConnectFourBoard()
+    poser(b, [(5, 1, 2), (5, 2, 2), (5, 3, 2), (5, 0, 1), (4, 0, 1), (4, 1, 1)])
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    assert jeu.MinimaxAlphaBetaPruning() == (5, 4)
+
+
+def test_ia_bloque_la_victoire_de_l_adversaire():
+    # L'adversaire (pion 1) menace de gagner en colonne 4 : l'IA (pion 2) doit la boucher.
+    b = ConnectFourBoard()
+    poser(b, [(5, 1, 1), (5, 2, 1), (5, 3, 1), (5, 0, 2), (4, 1, 2)])
+    for heuristique in [1, 2]:
+        jeu = Play(b, profondeur=3, heuristique=heuristique, piece_ia=2)
+        assert jeu.MinimaxAlphaBetaPruning() == (5, 4)
+
+
+def test_ia_ne_modifie_pas_le_plateau():
+    b = partie_de_depart([3, 3, 2, 4, 1])
+    avant = copier_plateau(b)
+    jeu = Play(b, profondeur=4, heuristique=2, piece_ia=2)
+    jeu.MinimaxAlphaBetaPruning()
+    assert b.board == avant.board
+
+
+def test_ia_plateau_plein_pas_de_coup():
+    b = ConnectFourBoard()
+    for row in range(ROWS):
+        for col in range(COLS):
+            b.board[row][col] = 1
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    assert jeu.MinimaxAlphaBetaPruning() is None
+
+
+def test_elagage_meme_valeur_que_minimax_simple():
+    # Sur plusieurs plateaux et les deux heuristiques, alpha-bêta donne exactement la même valeur
+    # que le Minimax sans élagage, en visitant moins de noeuds.
+    departs = [[3], [3, 3, 2, 4, 1], [0, 6, 3, 3, 4, 2, 2, 5], [3, 4, 3, 4, 3, 4, 2, 2, 1, 1]]
+    for coups in departs:
+        for heuristique in [1, 2]:
+            b = partie_de_depart(coups)
+            # Le joueur qui doit jouer : 1 si le nombre de pions posés est pair, sinon 2.
+            if len(coups) % 2 == 0:
+                piece_ia = 1
+            else:
+                piece_ia = 2
+            jeu = Play(b, profondeur=4, heuristique=heuristique, piece_ia=piece_ia)
+            compteur = [0]
+            valeur_simple = minimax_sans_elagage(jeu, b, 4, True, compteur)
+            jeu.noeuds = 0
+            valeur_ab = jeu.valeur_minimax(b, 4, float("-inf"), float("inf"), True)
+            assert valeur_ab == valeur_simple
+            assert jeu.noeuds < compteur[0]
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
@@ -293,4 +398,10 @@ if __name__ == "__main__":
     test_heuristique2_victoire()
     test_heuristique2_differente_de_la_1()
     test_heuristique_valeur_de_victoire_la_plus_grande()
+    test_ordre_des_coups_centre_d_abord()
+    test_ia_prend_la_victoire_immediate()
+    test_ia_bloque_la_victoire_de_l_adversaire()
+    test_ia_ne_modifie_pas_le_plateau()
+    test_ia_plateau_plein_pas_de_coup()
+    test_elagage_meme_valeur_que_minimax_simple()
     print("Tous les tests passent.")

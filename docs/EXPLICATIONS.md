@@ -86,8 +86,28 @@ On ajoute 3 points par pion dans la colonne du centre (qui est dans le plus de l
 
 **Vérification.** Tests : plateau vide = 0, pion central = ±10, symétrie, 3 pions valent plus que 2, victoire = ±`VICTOIRE`, et les deux heuristiques donnent des valeurs différentes sur un même plateau. Temps : 10 000 évaluations en 0,31 s.
 
+### Étape 8 — L'IA réfléchit : `MinimaxAlphaBetaPruning` (`play.py`)
+**Le principe (Figure 4.13 du cours).** L'IA est le joueur MAX : elle veut la valeur la plus grande. L'adversaire est MIN : il veut la plus petite. L'IA essaie chaque coup possible, puis chaque réponse de l'adversaire, puis sa réponse à elle, etc., jusqu'à la **profondeur** choisie. Aux feuilles (profondeur 0, ou partie finie), elle note la position avec `heuristicEval` (ou `heuristicEval2`). Elle remonte ensuite ces notes : MAX prend le maximum, MIN prend le minimum.
+
+**L'élagage alpha-bêta.** `alpha` = la meilleure valeur que MAX peut déjà garantir, `beta` = la meilleure pour MIN. Dès qu'une branche ne peut plus changer le résultat, on arrête de l'explorer :
+- pour MAX, si `v >= beta` : MIN ne laissera jamais arriver là, **coupure beta** ;
+- pour MIN, si `v <= alpha` : MAX n'ira jamais là, **coupure alpha**.
+
+Le résultat est exactement le même que le Minimax sans élagage, mais avec beaucoup moins de positions regardées.
+
+**Comment c'est écrit.**
+- `valeur_minimax(board, profondeur, alpha, beta, est_max)` est la fonction `MINIMAX_VALUE` du cours, recopiée ligne par ligne.
+- `MinimaxAlphaBetaPruning()` est le noeud racine (MAX) : elle appelle la fonction ci-dessus pour chaque coup et retourne le coup `(row, col)` de plus grande valeur.
+- Les « successeurs » du cours sont des **copies** du plateau (`copier_plateau`) : on joue le coup sur la copie, le vrai plateau n'est jamais touché. Pas besoin d'annuler un coup.
+- L'heuristique est un paramètre de `Play` (1 ou 2). C'est ce qui permettra, à l'étape 10, de mettre deux IA différentes face à face.
+
+**Une astuce qui ne change pas le résultat.** Les coups sont essayés du centre vers les bords (colonnes 3, 2, 4, 1, 5, 0, 6). Les bons coups sont souvent au centre : on trouve vite une bonne valeur, donc plus de branches sont coupées. L'algorithme reste celui du cours. À valeur égale, l'IA garde le coup le plus central.
+
+**Le compteur `noeuds`.** Il compte les positions visitées. Il sert aux tests (prouver que l'élagage visite moins de positions) et plus tard à l'affichage dans le panneau.
+
+**Vérification.** Tests : ordre des colonnes ; l'IA joue le coup gagnant immédiat ; l'IA bloque l'alignement de 3 de l'adversaire (avec les deux heuristiques) ; le plateau n'est pas modifié par la recherche ; pas de coup sur un plateau plein ; sur 4 plateaux et les 2 heuristiques, la valeur d'alpha-bêta est **identique** à celle d'un Minimax sans élagage, avec moins de noeuds. Temps depuis un plateau vide : profondeur 4 → 172 noeuds (0,01 s), profondeur 6 → 1 248 noeuds (0,10 s) avec l'heuristique 1.
+
 ## 4. Ce qui reste à faire
-- **Étape 8** : `MinimaxAlphaBetaPruning`, fidèle à la Figure 4.13 du cours.
 - **Étape 9** : la classe `Play` et le mode Humain contre IA.
 - **Étape 10** : le mode IA 1 contre IA 2.
 - **Étape 11** : relecture de l'énoncé, ligne par ligne.
