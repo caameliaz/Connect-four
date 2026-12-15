@@ -151,7 +151,47 @@ Quand on choisit « Humain contre IA », une fenêtre demande **contre qui jouer
 
 Même algorithme (Minimax alpha-bêta, profondeur 4) pour les deux : seule l'heuristique change, comme dans le mode IA 1 contre IA 2 (le Robot = IA 1, le robot méchant = IA 2, avec les mêmes heuristiques). Le choix est gardé quand on clique sur « Rejouer ». « Annuler » ferme la fenêtre. Dans `gui.py` : le dictionnaire `ADVERSAIRES` et la méthode `dessiner_fenetre_adversaire`.
 
+### Étape 11 — Relecture de l'énoncé, ligne par ligne
+On a repris l'énoncé et vérifié chaque demande contre le code (signatures lues par le programme, tests, parties jouées).
+
+| L'énoncé demande | Où c'est | État |
+|---|---|---|
+| Plateau 7 colonnes × 6 lignes, pion qui tombe en bas de la colonne | `ConnectFourBoard`, `getPossibleMoves`, `makeMove` | fait |
+| `board` : matrice à 0 au départ, puis 1 ou 2 | `ConnectFourBoard.board` (6 × 7, tout à 0) | fait |
+| `getPossibleMoves()` | `connect_four.py` | fait |
+| `makeMove(row, col, piece)` | `connect_four.py` (refuse un coup impossible) | fait |
+| `win(piece)` : 4 alignés (horizontal, vertical, diagonal, anti-diagonal) | `connect_four.py`, testé dans les 4 directions | fait |
+| `gameOver()` : victoire ou plateau plein | `connect_four.py`, testé (match nul compris) | fait |
+| `heuristicEval(piece)` | `connect_four.py` : X(s) − O(s) du cours | fait |
+| `humanTurn()` | `play.py` | fait, avec **une différence** (voir ci-dessous) |
+| `computerTurn()` : coup choisi avec Minimax alpha-bêta | `play.py` | fait |
+| `MinimaxAlphaBetaPruning()` | `play.py`, Figure 4.13 | fait |
+| Mode Humain contre IA (alpha-bêta + heuristique) | `gui.py` | fait |
+| Mode IA 1 contre IA 2, alpha-bêta, heuristiques distinctes | `gui.py` (heuristique 1 contre heuristique 2) | fait |
+
+**La seule différence avec l'énoncé.** L'énoncé écrit `humanTurn()` sans rien entre les parenthèses. Dans le code c'est `humanTurn(col)` : l'interface graphique doit dire dans quelle colonne l'utilisateur a cliqué (dans un programme en console, la fonction aurait posé la question elle-même). Le rôle est le même : jouer le tour de l'humain.
+
+**Ce qu'on a ajouté en plus de l'énoncé** (tout est dit dans les logs) : `getWinningLine` (barre dorée sur les 4 pions gagnants), `copier_plateau` (successeurs de la Figure 4.13), le compteur `noeuds`, l'ordre des colonnes du centre vers les bords, `heuristicEval2` (obligatoire : deux heuristiques distinctes), le choix de l'adversaire Smart Jack / Ganon Jack, et l'habillage de l'interface (accueil, personnages, animations).
+
+### Bonus (demandé) — Réglage de la vitesse dans le mode IA 1 contre IA 2
+Trois petits boutons sous « Rejouer » et « Menu » règlent la pause entre deux coups des IA : **Lent** (1,5 s), **Normal** (0,7 s, le réglage de départ) et **Rapide** (0,15 s). Le bouton du réglage actuel est orange. On peut changer pendant la partie, et le réglage est gardé quand on clique sur « Rejouer ». Cela ne change que la pause : le calcul de l'IA est le même. Dans `gui.py` : la liste `VITESSES` et la méthode `pause_ms`. Ce n'est pas dans l'énoncé.
+
+### Bonus (demandé) — Le labo : comparer les IA et voir le détail d'une partie
+Comme dans les anciens TP (le tableau « Comparer » de Sokoban, le labo de chess), deux écrans montrent des **vrais chiffres** mesurés par le programme (rien n'est inventé). Ce n'est pas dans l'énoncé.
+
+**1. « Comparer les IA »** (bouton sous « Jouer » sur l'accueil, code dans `comparaison.py`). Deux tableaux :
+- **Coût de la recherche**, pour les profondeurs 1 à 5, depuis la même position (un milieu de partie) : le nombre de noeuds et le temps du **Minimax simple** (sans élagage), de l'**alpha-bêta avec l'heuristique 1** et de l'**alpha-bêta avec l'heuristique 2**, et le pourcentage de noeuds évités. C'est ici qu'on voit à quoi sert l'élagage : à la profondeur 4, le Minimax simple visite 2 149 noeuds, l'alpha-bêta seulement 451 (80 % évités), pour le même résultat.
+- **Parties h1 contre h2**, à la même profondeur des deux côtés, en laissant chaque heuristique commencer : qui gagne, en combien de coups, en combien de temps.
+
+Les mesures se font une par image pour que la fenêtre ne se fige pas (« Calcul en cours... »), et elles sont gardées jusqu'à la fermeture du programme.
+
+**2. Le bouton « Lab : détails de la partie »** apparaît dans le panneau quand la partie est finie. Il ouvre un écran avec, pour chaque joueur : l'heuristique, la profondeur, le nombre de coups, les noeuds explorés (total et par coup), le temps de calcul (total et le plus long) ; puis la liste de tous les coups (joueur, colonne, noeuds, temps, valeur de l'évaluation ; la molette fait défiler). La valeur « gagne » ou « perd » veut dire que l'IA voit une victoire ou une défaite forcée dans sa profondeur de recherche.
+
+**Au passage**, la carte « Infos de l'IA » du panneau est maintenant remplie avec les chiffres du dernier coup d'une IA (heuristique, profondeur, noeuds, temps). Pour cela, `Play` garde le nombre de noeuds, la valeur et le temps de sa dernière recherche, et l'interface garde l'historique des coups.
+
+**Vérification.** Tests : l'alpha-bêta visite moins de noeuds que le Minimax simple (sauf profondeur 1 où il y a égalité), une partie de comparaison se termine, `Play` garde noeuds, valeur et temps. Captures des écrans contrôlées.
+
 ## 4. Ce qui reste à faire
-- **Étape 11** : relecture de l'énoncé, ligne par ligne.
+- **Étapes 15 et 16** : relecture finale du projet (README, tests, documents), puis relecture de ce fichier.
 
 Ce fichier sera complété à chacune de ces étapes.

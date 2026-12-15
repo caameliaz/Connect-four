@@ -18,12 +18,13 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [x] Étape 8 — `MinimaxAlphaBetaPruning` (Figure 4.13 du chapitre) + tests — 2026-12-15 — docs/logs/2026-12-15_session-10.md
 - [x] Étape 9 — Classe `Play` (`humanTurn`, `computerTurn`) et mode Humain contre IA dans l'interface (l'IA joue avec l'heuristique 1, le joueur humain clique ; retire le jeu à deux souris provisoire) — 2026-12-15 — docs/logs/2026-12-15_session-11.md
 - [x] Étape 10 — Mode IA 1 contre IA 2 dans l'interface (heuristique 1 contre heuristique 2, petite pause fixe entre les coups pour suivre la partie) — 2026-12-15 — docs/logs/2026-12-15_session-12.md
-- [ ] Étape 11 — Relecture : vérifier une par une les lignes de l'énoncé (`docs/SPEC.md`, section 1)
+- [x] Étape 11 — Relecture : vérifier une par une les lignes de l'énoncé (`docs/SPEC.md`, section 1) — 2026-12-15 — docs/logs/2026-12-15_session-15.md
 
 ## Bonus hors énoncé (étapes 12 à 14) — seulement une fois les étapes 0 à 11 terminées
 - [x] Étape 10b — (bonus demandé par cam, hors énoncé) Fenêtre « Contre qui veux-tu jouer ? » avant le mode Humain contre IA : Smart Jack (heuristique 1) ou Ganon Jack (heuristique 2) — 2026-12-15 — docs/logs/2026-12-15_session-13.md
-- [ ] Étape 12 — Réglage de la vitesse dans le mode IA 1 contre IA 2
-- [ ] Étape 13 — Affichage du nombre de nœuds explorés et du temps de calcul de l'IA (dans la carte d'infos du panneau)
+- [x] Étape 12 — Réglage de la vitesse dans le mode IA 1 contre IA 2 — 2026-12-15 — docs/logs/2026-12-15_session-16.md (demandé par cam : trois boutons Lent / Normal / Rapide)
+- [x] Étape 13 — Affichage du nombre de nœuds explorés et du temps de calcul de l'IA (dans la carte d'infos du panneau) — 2026-12-15 — docs/logs/2026-12-15_session-17.md (carte « Infos de l'IA » remplie ; détails de chaque coup dans l'écran Lab)
+- [x] Étape 13b — (bonus demandé par cam) Écran « Comparer les IA » (bouton sous Jouer, tableaux Minimax simple / alpha-bêta h1 / h2 et parties h1 contre h2) et bouton « Lab » en fin de partie (détails de chaque coup) — 2026-12-15 — docs/logs/2026-12-15_session-17.md
 - [ ] Étape 14 — Choix de la profondeur et de l'heuristique de chaque IA dans l'écran de choix du mode
 
 ## Fin
@@ -31,4 +32,4 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [ ] Étape 16 — Explications (`docs/EXPLICATIONS.md`) : le fichier existe déjà et est complété à chaque étape ; ici, relecture finale
 
 ## Prochaine étape
-Étape 11 — Relecture : vérifier une par une les lignes de l'énoncé (`docs/SPEC.md`, section 1) contre le code : classe `ConnectFourBoard` (`board`, `getPossibleMoves`, `makeMove`, `win`, `gameOver`, `heuristicEval`), classe `Play` (`humanTurn`, `computerTurn`, `MinimaxAlphaBetaPruning`), les deux modes de l'application, Minimax alpha-bêta avec heuristique, deux heuristiques distinctes. Noter dans le log tout écart ou extra. Aucun code nouveau sauf correction d'un écart. Compléter `docs/EXPLICATIONS.md` si besoin.
+Étape 15 — Relecture finale du projet : mettre à jour `README.md` (il dit encore que seule l'étape 0 est faite : décrire le projet fini, comment lancer `python main.py` et `python test_core.py`, `pip install pygame`), vérifier `CLAUDE.md` (arbre des fichiers), relancer les tests, relire que `.gitignore` couvre `__pycache__/`, `.venv/`, `.vscode/`. Puis étape 16 : relecture de `docs/EXPLICATIONS.md`. Les bonus 12 à 14 ne sont pas faits (hors énoncé, pas demandés).

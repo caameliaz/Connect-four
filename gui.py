@@ -17,11 +17,13 @@ import assets_loader as al
 import theme
 from connect_four import ConnectFourBoard, ROWS, COLS
 from play import Play
+import comparaison
 
 # Profondeur de recherche de l'IA (nombre de coups regardés à l'avance)
 PROFONDEUR_IA = 4
-# Pause entre deux coups dans le mode IA 1 contre IA 2 (en millisecondes), pour pouvoir suivre la partie
-PAUSE_IA_MS = 700
+# Vitesse du mode IA 1 contre IA 2 : pause entre deux coups (en millisecondes), au choix de l'utilisateur.
+# Chaque réglage : (clé, texte du bouton, pause).
+VITESSES = [("lent", "Lent", 1500), ("normal", "Normal", 700), ("rapide", "Rapide", 150)]
 
 # ---------- Dimensions (en pixels) ----------
 CASE = 90                      # taille d'une case du plateau
@@ -48,6 +50,10 @@ CARTE_DERNIER = pygame.Rect(PX + 156, 354, 144, 84)
 CARTE_IA = pygame.Rect(PX, 450, PL, 150)
 BOUTON_REJOUER = pygame.Rect(PX, 612, 144, 46)
 BOUTON_MENU = pygame.Rect(PX + 156, 612, 144, 46)
+# Les trois boutons de vitesse (mode IA 1 contre IA 2), sous « Rejouer » et « Menu »
+# Le bouton « Lab » qui apparaît à la fin de la partie, à la place des boutons de vitesse
+BOUTON_DETAIL = pygame.Rect(PX + 32, 664, 236, 32)
+BOUTONS_VITESSE = [pygame.Rect(PX + 32 + i * 78, 664, 72, 32) for i in range(3)]
 
 # Les infos de l'IA : pas encore calculées (étapes 6 à 10), on affiche « - » en attendant.
 INFOS_IA = ["Heuristique", "Profondeur", "Noeuds explorés", "Temps de calcul"]
@@ -55,10 +61,11 @@ INFOS_IA = ["Heuristique", "Profondeur", "Noeuds explorés", "Temps de calcul"]
 # Accueil et choix du mode
 MILIEU = theme.LARGEUR // 2
 MENU_L = 800
-ACCUEIL_Y = 174                # haut du bloc de l'accueil (le bloc fait environ 380 px : il est centré)
+ACCUEIL_Y = 138                # haut du bloc de l'accueil (le bloc fait environ 380 px : il est centré)
 HAUTEUR_ACCUEIL_TETE = 150
 BOUTON_JOUER = pygame.Rect(MILIEU - 410, ACCUEIL_Y + 324, 400, 58)
 BOUTON_QUITTER = pygame.Rect(MILIEU + 10, ACCUEIL_Y + 324, 400, 58)
+BOUTON_COMPARER = pygame.Rect(MILIEU - 200, ACCUEIL_Y + 398, 400, 58)
 MODE_CARTE_1 = pygame.Rect(MILIEU - 400, 140, 380, 340)
 MODE_CARTE_2 = pygame.Rect(MILIEU + 20, 140, 380, 340)
 BOUTON_RETOUR = pygame.Rect(MILIEU - 130, 520, 260, 46)
@@ -81,6 +88,17 @@ ADVERSAIRES = {
 
 # Les deux personnages affichés sur chaque carte du choix du mode
 PERSOS_CARTE = {"humain_ia": ("jack", "robot"), "ia_ia": ("robot", "mechant")}
+
+# Écran « Comparer les IA » (laboratoire) et écran « Détails de la partie »
+CARTE_LABO_1 = pygame.Rect(40, 74, 980, 292)
+CARTE_LABO_2 = pygame.Rect(40, 378, 980, 244)
+BOUTON_RETOUR_LABO = pygame.Rect(MILIEU - 130, 664, 260, 46)
+CARTE_JOUEUR_1 = pygame.Rect(40, 80, 380, 216)
+CARTE_JOUEUR_2 = pygame.Rect(40, 306, 380, 216)
+CARTE_RESULTAT = pygame.Rect(40, 532, 380, 108)
+CARTE_COUPS_DETAIL = pygame.Rect(440, 80, 580, 560)
+BOUTON_RETOUR_PARTIE = pygame.Rect(40, 652, 380, 46)
+LIGNES_VISIBLES = 19           # lignes de la liste des coups visibles sans faire défiler
 
 # ---------- Les deux modes de l'énoncé ----------
 # persos : quel personnage joue quel joueur (1 ou 2). noms, tour et victoire : les textes affichés.
@@ -133,6 +151,18 @@ def creer_face_avant():
     return face
 
 
+def formater_nombre(n):
+    # 14781 devient « 14 781 » (plus lisible).
+    return "{:,}".format(n).replace(",", " ")
+
+
+def formater_temps(secondes):
+    # Un temps en millisecondes s'il est court, en secondes sinon.
+    if secondes < 1:
+        return str(int(secondes * 1000)) + " ms"
+    return "{:.1f} s".format(secondes)
+
+
 class Game:
 
     def __init__(self):
@@ -164,6 +194,18 @@ class Game:
         self.en_cours = True
         self.ecran_courant = "accueil"     # "accueil", "mode" ou "jeu"
         self.mode = "humain_ia"
+        # Laboratoire de comparaison : les mesures sont faites une par image (la fenêtre ne se fige pas)
+        self.labo_taches = []
+        for profondeur in comparaison.PROFONDEURS:
+            self.labo_taches.append(("recherche", profondeur))
+        for profondeur in comparaison.PROFONDEURS:
+            self.labo_taches.append(("partie", profondeur, 1))
+            self.labo_taches.append(("partie", profondeur, 2))
+        self.labo_total = len(self.labo_taches)
+        self.labo_recherche = {}       # profondeur -> les 3 mesures (Minimax simple, alpha-bêta h1, alpha-bêta h2)
+        self.labo_parties = {}         # (profondeur, heuristique qui commence) -> (gagnant, coups, durée)
+        self.decalage_detail = 0       # défilement de la liste des coups (écran des détails)
+        self.vitesse = "normal"            # réglage de la vitesse du mode IA 1 contre IA 2 (gardé quand on rejoue)
         self.adversaire = "smart"          # "smart" ou "ganon" : contre qui joue l'humain
         self.appliquer_adversaire()
         self.nouvelle_partie()
@@ -177,6 +219,9 @@ class Game:
         # IA 2 (pion 2) avec l'heuristique 2 : les deux heuristiques sont distinctes.
         self.ias = {1: Play(self.plateau, PROFONDEUR_IA, 1, 1), 2: Play(self.plateau, PROFONDEUR_IA, 2, 2)}
         self.temps_dernier_coup = pygame.time.get_ticks()   # sert à la pause entre les coups des IA
+        # Historique : un coup par ligne [joueur, colonne (1 à 7), noeuds, temps, valeur] ; None pour l'humain.
+        self.historique = []
+        self.decalage_detail = 0
         self.joueur = 1
         self.etat = "jeu"          # "jeu" : on attend un clic, "chute" : un pion tombe, "fin" : partie terminée
         self.gagnant = 0           # 1 ou 2 si quelqu'un a gagné, 0 sinon (match nul ou partie en cours)
@@ -235,6 +280,7 @@ class Game:
         if self.mode == "humain_ia" and self.joueur == 1:
             coup = self.partie.humanTurn(col)
             if coup is not None:
+                self.historique.append([1, coup[1] + 1, None, None, None])
                 self.lancer_chute(coup)
 
     def tour_de_l_ia(self):
@@ -247,16 +293,30 @@ class Game:
     def ia_peut_jouer(self):
         # Dans le mode IA 1 contre IA 2, on attend un peu après chaque coup. Dans l'autre mode, l'IA répond tout de suite.
         if self.mode == "ia_ia":
-            return pygame.time.get_ticks() - self.temps_dernier_coup >= PAUSE_IA_MS
+            return pygame.time.get_ticks() - self.temps_dernier_coup >= self.pause_ms()
         return True
+
+    def jeu_du_joueur(self, joueur):
+        # L'objet Play de l'IA qui joue ce joueur (None pour l'humain du mode Humain contre IA).
+        if self.mode == "ia_ia":
+            return self.ias[joueur]
+        if joueur == 2:
+            return self.partie
+        return None
+
+    def pause_ms(self):
+        # La pause entre deux coups des IA, d'après le réglage de vitesse choisi.
+        for cle, texte, pause in VITESSES:
+            if cle == self.vitesse:
+                return pause
+        return 700
 
     def faire_jouer_ia(self):
         # L'IA choisit son coup avec Minimax alpha-bêta (Play.computerTurn), puis le pion tombe.
-        if self.mode == "ia_ia":
-            coup = self.ias[self.joueur].computerTurn()
-        else:
-            coup = self.partie.computerTurn()
+        jeu = self.jeu_du_joueur(self.joueur)
+        coup = jeu.computerTurn()
         if coup is not None:
+            self.historique.append([self.joueur, coup[1] + 1, jeu.noeuds, jeu.temps, jeu.valeur])
             self.lancer_chute(coup)
 
     def avancer_chute(self):
@@ -298,13 +358,27 @@ class Game:
         # La liste des boutons de l'écran courant : (zone, texte, action, principal).
         # Un texte None veut dire que le bouton est dessiné à part (cartes du choix du mode).
         if self.ecran_courant == "accueil":
-            return [(BOUTON_JOUER, "Jouer", "jouer", True), (BOUTON_QUITTER, "Quitter", "quitter", False)]
+            return [(BOUTON_JOUER, "Jouer", "jouer", True), (BOUTON_QUITTER, "Quitter", "quitter", False),
+                    (BOUTON_COMPARER, "Comparer les IA", "labo", False)]
+        if self.ecran_courant == "labo":
+            return [(BOUTON_RETOUR_LABO, "Retour", "retour", False)]
+        if self.ecran_courant == "detail":
+            return [(BOUTON_RETOUR_PARTIE, "Retour à la partie", "retour_partie", True)]
         if self.ecran_courant == "mode":
             return self.boutons_mode()
         if self.ecran_courant == "adversaire":
             return [(CARTE_SMART, None, "smart", False), (CARTE_GANON, None, "ganon", False),
                     (BOUTON_ANNULER, "Annuler", "annuler", False)]
-        return [(BOUTON_REJOUER, "Rejouer", "rejouer", True), (BOUTON_MENU, "Menu", "menu", False)]
+        liste = [(BOUTON_REJOUER, "Rejouer", "rejouer", True), (BOUTON_MENU, "Menu", "menu", False)]
+        if self.etat == "fin":
+            # La partie est finie : le bouton Lab ouvre les détails de la partie
+            liste.append((BOUTON_DETAIL, "Lab : détails de la partie", "detail", False))
+        elif self.mode == "ia_ia":
+            # Le réglage de vitesse : le bouton du réglage actuel est en orange
+            for i in range(len(VITESSES)):
+                cle, texte, pause = VITESSES[i]
+                liste.append((BOUTONS_VITESSE[i], texte, "vitesse_" + cle, cle == self.vitesse))
+        return liste
 
     def boutons_mode(self):
         # Les boutons de l'écran de choix du mode (dessinés aussi derrière la fenêtre du choix de l'adversaire).
@@ -333,6 +407,14 @@ class Game:
             self.ecran_courant = "jeu"
         elif action == "retour":
             self.ecran_courant = "accueil"
+        elif action == "labo":
+            self.ecran_courant = "labo"
+        elif action == "detail":
+            self.ecran_courant = "detail"
+        elif action == "retour_partie":
+            self.ecran_courant = "jeu"
+        elif action.startswith("vitesse_"):
+            self.vitesse = action[len("vitesse_"):]
         elif action == "rejouer":
             self.nouvelle_partie()
         elif action == "menu":
@@ -347,6 +429,8 @@ class Game:
             if texte is not None:
                 if self.ecran_courant == "accueil":
                     taille = 28
+                elif action.startswith("vitesse_") or action == "detail":
+                    taille = 15
                 else:
                     taille = 20
                 theme.dessiner_bouton(self.ecran, zone, texte, zone.collidepoint(souris), principal, taille)
@@ -373,6 +457,10 @@ class Game:
         elif self.ecran_courant == "adversaire":
             self.dessiner_choix_mode()
             self.dessiner_fenetre_adversaire()
+        elif self.ecran_courant == "labo":
+            self.dessiner_labo()
+        elif self.ecran_courant == "detail":
+            self.dessiner_detail()
         else:
             self.dessiner_partie()
         pygame.display.flip()
@@ -525,6 +613,21 @@ class Game:
             theme.ecrire(self.ecran, mode["noms"][joueur], 20, couleur, (centre_x, zone.bottom - 28), True, "center")
         self.ecrire_vs(zone.centerx, bas - HAUTEUR_TETE // 2)
 
+    def infos_derniere_ia(self):
+        # Les 4 valeurs de la carte « Infos de l'IA » : celles du dernier coup joué par une IA.
+        for i in range(len(self.historique) - 1, -1, -1):
+            joueur, colonne, noeuds, temps, valeur = self.historique[i]
+            if noeuds is not None:
+                jeu = self.jeu_du_joueur(joueur)
+                return [self.nom_heuristique(jeu), str(jeu.profondeur), formater_nombre(noeuds), formater_temps(temps)]
+        return ["-", "-", "-", "-"]
+
+    def nom_heuristique(self, jeu):
+        # « 1 (cours) » pour l'heuristique du cours, « 2 » pour l'autre.
+        if jeu.heuristique == 1:
+            return "1 (cours)"
+        return "2"
+
     def dessiner_panneau_droit(self):
         mode = MODES[self.mode]
         self.ecran.blit(theme.panneau(PANNEAU_CADRE.w, PANNEAU_CADRE.h), PANNEAU_CADRE)
@@ -553,18 +656,177 @@ class Game:
 
         self.ecran.blit(theme.carte(CARTE_IA.w, CARTE_IA.h), CARTE_IA)
         theme.ecrire(self.ecran, "Infos de l'IA", 18, theme.OR, (CARTE_IA.x + 16, CARTE_IA.y + 12), True)
+        valeurs = self.infos_derniere_ia()
         for i in range(len(INFOS_IA)):
             y = CARTE_IA.y + 42 + i * 24
             theme.ecrire(self.ecran, INFOS_IA[i], 16, theme.TEXTE_DISCRET, (CARTE_IA.x + 16, y))
-            theme.ecrire(self.ecran, "-", 16, theme.TEXTE, (CARTE_IA.right - 16, y), True, "topright")
+            theme.ecrire(self.ecran, valeurs[i], 16, theme.TEXTE, (CARTE_IA.right - 16, y), True, "topright")
 
         self.dessiner_boutons()
         if self.mode == "humain_ia":
-            aide = "Clique sur une colonne"
+            theme.ecrire(self.ecran, "Clique sur une colonne", 14, theme.TEXTE_DISCRET,
+                         (PX + PL // 2, 668), False, "midtop")
+
+    # ---------- Laboratoire : comparer les IA ----------
+    def faire_une_mesure(self):
+        # Fait la prochaine mesure de la liste (voir comparaison.py) : une recherche ou une partie.
+        tache = self.labo_taches.pop(0)
+        if tache[0] == "recherche":
+            self.labo_recherche[tache[1]] = comparaison.mesurer_recherche(tache[1])
         else:
-            aide = "Les deux IA jouent toutes seules"
-        theme.ecrire(self.ecran, aide, 14, theme.TEXTE_DISCRET,
-                     (PX + PL // 2, 668), False, "midtop")
+            self.labo_parties[(tache[1], tache[2])] = comparaison.jouer_partie_ia(tache[1], tache[2])
+
+    def ecrire_cellules(self, y, textes, centres, couleur=None, gras=False):
+        # Écrit une ligne de tableau : un texte centré sur chaque colonne.
+        if couleur is None:
+            couleur = theme.TEXTE
+        for i in range(len(textes)):
+            theme.ecrire(self.ecran, textes[i], 15, couleur, (centres[i], y), gras, "midtop")
+
+    def dessiner_labo(self):
+        theme.ecrire(self.ecran, "Comparer les IA", 36, theme.TEXTE, (MILIEU, 16), True, "midtop")
+        fait = self.labo_total - len(self.labo_taches)
+        if len(self.labo_taches) > 0:
+            theme.ecrire(self.ecran, "Calcul en cours... " + str(fait) + " / " + str(self.labo_total), 16, theme.OR,
+                         (1020, 28), True, "topright")
+
+        # Tableau 1 : le coût de la recherche, depuis la même position (milieu de partie)
+        self.ecran.blit(theme.carte(CARTE_LABO_1.w, CARTE_LABO_1.h), CARTE_LABO_1)
+        x, y = CARTE_LABO_1.x, CARTE_LABO_1.y
+        theme.ecrire(self.ecran, "Coût de la recherche pour choisir un coup (même position, milieu de partie)", 17, theme.OR,
+                     (x + 20, y + 12), True)
+        centres = [110, 245, 345, 485, 585, 725, 825, 950]
+        theme.ecrire(self.ecran, "Minimax simple", 15, theme.TEXTE_DISCRET, (295, y + 48), True, "midtop")
+        theme.ecrire(self.ecran, "Alpha-bêta, h1 (Smart Jack)", 15, theme.TEXTE_DISCRET, (535, y + 48), True, "midtop")
+        theme.ecrire(self.ecran, "Alpha-bêta, h2 (Ganon Jack)", 15, theme.TEXTE_DISCRET, (775, y + 48), True, "midtop")
+        self.ecrire_cellules(y + 72, ["Profondeur", "Noeuds", "Temps", "Noeuds", "Temps", "Noeuds", "Temps", "Noeuds évités"],
+                             centres, theme.TEXTE_DISCRET)
+        for i in range(len(comparaison.PROFONDEURS)):
+            profondeur = comparaison.PROFONDEURS[i]
+            ligne_y = y + 104 + i * 28
+            if profondeur in self.labo_recherche:
+                simple, h1, h2 = self.labo_recherche[profondeur]
+                evites_1 = 100 - 100 * h1[0] // simple[0]
+                evites_2 = 100 - 100 * h2[0] // simple[0]
+                textes = [str(profondeur), formater_nombre(simple[0]), formater_temps(simple[1]),
+                          formater_nombre(h1[0]), formater_temps(h1[1]), formater_nombre(h2[0]), formater_temps(h2[1]),
+                          str(evites_1) + " % / " + str(evites_2) + " %"]
+            else:
+                textes = [str(profondeur), "...", "...", "...", "...", "...", "...", "..."]
+            self.ecrire_cellules(ligne_y, textes, centres)
+
+        # Tableau 2 : des parties complètes IA contre IA, même profondeur des deux côtés
+        self.ecran.blit(theme.carte(CARTE_LABO_2.w, CARTE_LABO_2.h), CARTE_LABO_2)
+        x, y = CARTE_LABO_2.x, CARTE_LABO_2.y
+        theme.ecrire(self.ecran, "Parties h1 contre h2 (même profondeur des deux côtés)", 17, theme.OR, (x + 20, y + 12), True)
+        centres = [110, 300, 400, 520, 720, 820, 940]
+        theme.ecrire(self.ecran, "Quand h1 commence", 15, theme.TEXTE_DISCRET, (400, y + 44), True, "midtop")
+        theme.ecrire(self.ecran, "Quand h2 commence", 15, theme.TEXTE_DISCRET, (820, y + 44), True, "midtop")
+        self.ecrire_cellules(y + 68, ["Profondeur", "Gagnant", "Coups", "Temps", "Gagnant", "Coups", "Temps"],
+                             centres, theme.TEXTE_DISCRET)
+        for i in range(len(comparaison.PROFONDEURS)):
+            profondeur = comparaison.PROFONDEURS[i]
+            ligne_y = y + 92 + i * 26
+            textes = [str(profondeur)]
+            for premier in [1, 2]:
+                if (profondeur, premier) in self.labo_parties:
+                    gagnant, coups, duree = self.labo_parties[(profondeur, premier)]
+                    if gagnant == 0:
+                        nom = "Nul"
+                    else:
+                        nom = "h" + str(gagnant)
+                    textes = textes + [nom, str(coups), formater_temps(duree)]
+                else:
+                    textes = textes + ["...", "...", "..."]
+            self.ecrire_cellules(ligne_y, textes, centres)
+
+        theme.ecrire(self.ecran, "h1 = heuristique du cours (X - O), h2 = lignes pondérées par le nombre de pions. "
+                     "Mêmes profondeur et algorithme des deux côtés : seule l'heuristique change.",
+                     14, theme.TEXTE_DISCRET, (MILIEU, 634), False, "midtop")
+        self.dessiner_boutons()
+
+    # ---------- Détails de la partie ----------
+    def dessiner_detail(self):
+        mode = MODES[self.mode]
+        theme.ecrire(self.ecran, "Détails de la partie", 36, theme.TEXTE, (MILIEU, 16), True, "midtop")
+        # Une carte par joueur : ses chiffres, d'après l'historique des coups
+        for joueur, zone in ((1, CARTE_JOUEUR_1), (2, CARTE_JOUEUR_2)):
+            self.ecran.blit(theme.carte(zone.w, zone.h), zone)
+            jeu = self.jeu_du_joueur(joueur)
+            coups = 0
+            noeuds = 0
+            temps_total = 0.0
+            temps_max = 0.0
+            for ligne in self.historique:
+                if ligne[0] == joueur:
+                    coups += 1
+                    if ligne[2] is not None:
+                        noeuds += ligne[2]
+                        temps_total += ligne[3]
+                        temps_max = max(temps_max, ligne[3])
+            nom = mode["noms"][joueur]
+            if jeu is None:
+                lignes = [("Type", "Humain"), ("Coups joués", str(coups))]
+            else:
+                if coups > 0:
+                    moyenne = noeuds // coups
+                else:
+                    moyenne = 0
+                lignes = [("Type", "IA, Minimax alpha-bêta"), ("Heuristique", self.nom_heuristique(jeu)),
+                          ("Profondeur", str(jeu.profondeur)), ("Coups joués", str(coups)),
+                          ("Noeuds explorés (total)", formater_nombre(noeuds)),
+                          ("Noeuds par coup (moyenne)", formater_nombre(moyenne)),
+                          ("Temps de calcul (total)", formater_temps(temps_total)),
+                          ("Temps du coup le plus long", formater_temps(temps_max))]
+            couleur_nom = theme.OR
+            if self.gagnant == joueur:
+                nom = nom + "  (gagnant)"
+            theme.ecrire(self.ecran, nom, 20, couleur_nom, (zone.x + 16, zone.y + 12), True)
+            for i in range(len(lignes)):
+                y = zone.y + 44 + i * 20
+                theme.ecrire(self.ecran, lignes[i][0], 15, theme.TEXTE_DISCRET, (zone.x + 16, y))
+                theme.ecrire(self.ecran, lignes[i][1], 15, theme.TEXTE, (zone.right - 16, y), True, "topright")
+
+        # Le résultat
+        self.ecran.blit(theme.carte(CARTE_RESULTAT.w, CARTE_RESULTAT.h), CARTE_RESULTAT)
+        if self.gagnant == 0:
+            resultat = "Match nul"
+        else:
+            resultat = mode["noms"][self.gagnant] + " a gagné"
+        theme.ecrire(self.ecran, "Résultat", 20, theme.OR, (CARTE_RESULTAT.x + 16, CARTE_RESULTAT.y + 12), True)
+        theme.ecrire(self.ecran, "Résultat", 15, theme.TEXTE_DISCRET, (CARTE_RESULTAT.x + 16, CARTE_RESULTAT.y + 46))
+        theme.ecrire(self.ecran, resultat, 15, theme.TEXTE, (CARTE_RESULTAT.right - 16, CARTE_RESULTAT.y + 46), True, "topright")
+        theme.ecrire(self.ecran, "Coups joués", 15, theme.TEXTE_DISCRET, (CARTE_RESULTAT.x + 16, CARTE_RESULTAT.y + 70))
+        theme.ecrire(self.ecran, str(len(self.historique)), 15, theme.TEXTE,
+                     (CARTE_RESULTAT.right - 16, CARTE_RESULTAT.y + 70), True, "topright")
+
+        # La liste des coups, dans l'ordre (la molette fait défiler)
+        zone = CARTE_COUPS_DETAIL
+        self.ecran.blit(theme.carte(zone.w, zone.h), zone)
+        theme.ecrire(self.ecran, "Les coups, un par un", 20, theme.OR, (zone.x + 16, zone.y + 12), True)
+        centres = [zone.x + 40, zone.x + 150, zone.x + 250, zone.x + 350, zone.x + 440, zone.x + 530]
+        self.ecrire_cellules(zone.y + 48, ["N°", "Joueur", "Colonne", "Noeuds", "Temps", "Valeur"], centres, theme.TEXTE_DISCRET)
+        fin = min(len(self.historique), self.decalage_detail + LIGNES_VISIBLES)
+        for i in range(self.decalage_detail, fin):
+            joueur, colonne, noeuds, temps, valeur = self.historique[i]
+            if noeuds is None:
+                textes = [str(i + 1), mode["noms"][joueur], str(colonne), "-", "-", "-"]
+            else:
+                if valeur >= 100000:
+                    texte_valeur = "gagne"
+                elif valeur <= -100000:
+                    texte_valeur = "perd"
+                else:
+                    texte_valeur = str(valeur)
+                textes = [str(i + 1), mode["noms"][joueur], str(colonne), formater_nombre(noeuds),
+                          formater_temps(temps), texte_valeur]
+            self.ecrire_cellules(zone.y + 78 + (i - self.decalage_detail) * 23, textes, centres)
+        theme.ecrire(self.ecran, "Valeur = la note du meilleur coup pour l'IA qui joue (grande = bon pour elle).",
+                     13, theme.TEXTE_DISCRET, (zone.x + 16, zone.bottom - 30))
+        if len(self.historique) > LIGNES_VISIBLES:
+            theme.ecrire(self.ecran, "Molette : faire défiler", 14, theme.TEXTE_DISCRET,
+                         (zone.right - 16, zone.y + 16), False, "topright")
+        self.dessiner_boutons()
 
     # ---------- Boucle principale ----------
     def gerer_clic(self, position):
@@ -585,11 +847,18 @@ class Game:
                     self.en_cours = False
                 elif evenement.type == pygame.MOUSEBUTTONDOWN and evenement.button == 1:
                     self.gerer_clic(evenement.pos)
+                elif evenement.type == pygame.MOUSEWHEEL and self.ecran_courant == "detail":
+                    # La molette fait défiler la liste des coups
+                    maximum = max(0, len(self.historique) - LIGNES_VISIBLES)
+                    self.decalage_detail = min(maximum, max(0, self.decalage_detail - evenement.y))
             if self.ecran_courant == "jeu" and self.etat == "chute":
                 self.avancer_chute()
             self.dessiner()
             # L'IA réfléchit après l'affichage, pour que le pion de l'humain soit déjà visible.
             if self.ecran_courant == "jeu" and self.tour_de_l_ia() and self.ia_peut_jouer():
                 self.faire_jouer_ia()
+            # Laboratoire : une mesure par image, après l'affichage (on voit « Calcul en cours »)
+            if self.ecran_courant == "labo" and len(self.labo_taches) > 0:
+                self.faire_une_mesure()
             self.horloge.tick(60)
         pygame.quit()

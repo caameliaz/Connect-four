@@ -2,6 +2,8 @@
 # L'algorithme de recherche est Minimax avec élagage alpha-bêta,
 # voir cours chapitre 4, section 4.2.4, Figure 4.13 (profondeur limitée, heuristicEval aux feuilles).
 
+import time
+
 from connect_four import ConnectFourBoard, ROWS, COLS
 
 
@@ -42,6 +44,9 @@ class Play:
         self.piece_ia = piece_ia
         # Nombre de noeuds visités par la dernière recherche (sert à voir l'effet de l'élagage).
         self.noeuds = 0
+        # Valeur du meilleur coup et temps de calcul de la dernière recherche (pour les détails de la partie).
+        self.valeur = 0
+        self.temps = 0
 
     def humanTurn(self, col):
         # Permet à l'utilisateur de jouer son tour : il choisit la colonne col (de 0 à 6).
@@ -58,7 +63,9 @@ class Play:
         # Permet à l'ordinateur de jouer son tour.
         # Le coup est choisi avec MinimaxAlphaBetaPruning(), puis joué sur le plateau.
         # Retourne le coup joué (row, col), ou None s'il n'y a plus de coup possible.
+        debut = time.time()
         coup = self.MinimaxAlphaBetaPruning()
+        self.temps = time.time() - debut
         if coup is not None:
             self.board.makeMove(coup[0], coup[1], self.piece_ia)
         return coup
@@ -134,4 +141,5 @@ class Play:
                 meilleur_coup = (row, col)
             alpha = max(alpha, v)
 
+        self.valeur = meilleure_valeur
         return meilleur_coup

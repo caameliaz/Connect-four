@@ -3,6 +3,7 @@
 
 from connect_four import ConnectFourBoard, ROWS, COLS, FENETRES, VICTOIRE
 from play import Play, copier_plateau, coups_du_centre_vers_les_bords
+from comparaison import minimax_simple, mesurer_recherche, jouer_partie_ia
 
 
 def poser(board, liste):
@@ -281,30 +282,6 @@ def partie_de_depart(coups):
     return b
 
 
-def minimax_sans_elagage(jeu, board, profondeur, est_max, compteur):
-    # Minimax "simple" sans alpha-bêta : sert seulement à vérifier que l'élagage ne change pas la valeur.
-    # compteur est une liste d'un seul nombre (le nombre de noeuds visités).
-    compteur[0] = compteur[0] + 1
-    if profondeur == 0 or board.gameOver():
-        return jeu.evaluer(board)
-    if est_max:
-        piece = jeu.piece_ia
-    else:
-        piece = jeu.adversaire(jeu.piece_ia)
-    meilleur = None
-    for (row, col) in board.getPossibleMoves():
-        successeur = copier_plateau(board)
-        successeur.makeMove(row, col, piece)
-        v = minimax_sans_elagage(jeu, successeur, profondeur - 1, not est_max, compteur)
-        if meilleur is None:
-            meilleur = v
-        elif est_max and v > meilleur:
-            meilleur = v
-        elif (not est_max) and v < meilleur:
-            meilleur = v
-    return meilleur
-
-
 def test_ordre_des_coups_centre_d_abord():
     b = ConnectFourBoard()
     colonnes = []
@@ -361,7 +338,7 @@ def test_elagage_meme_valeur_que_minimax_simple():
                 piece_ia = 2
             jeu = Play(b, profondeur=4, heuristique=heuristique, piece_ia=piece_ia)
             compteur = [0]
-            valeur_simple = minimax_sans_elagage(jeu, b, 4, True, compteur)
+            valeur_simple = minimax_simple(jeu, b, 4, True, compteur)
             jeu.noeuds = 0
             valeur_ab = jeu.valeur_minimax(b, 4, float("-inf"), float("inf"), True)
             assert valeur_ab == valeur_simple
@@ -458,6 +435,30 @@ def test_partie_ia_contre_ia():
     assert b.win(1) or b.win(2) or len(b.getPossibleMoves()) == 0
 
 
+def test_comparaison_recherche():
+    # Pour chaque profondeur : l'élagage visite moins de noeuds que le Minimax simple (ou autant à la profondeur 1).
+    for profondeur in [1, 2, 3]:
+        simple, h1, h2 = mesurer_recherche(profondeur)
+        assert h1[0] <= simple[0] and h2[0] <= simple[0]
+        if profondeur >= 3:
+            assert h1[0] < simple[0] and h2[0] < simple[0]
+
+
+def test_comparaison_partie():
+    gagnant, coups, duree = jouer_partie_ia(2, 1)
+    assert gagnant in [0, 1, 2]
+    assert 7 <= coups <= 42
+    assert duree >= 0
+
+
+def test_play_garde_valeur_et_temps():
+    jeu = Play(ConnectFourBoard(), profondeur=3, heuristique=1, piece_ia=2)
+    jeu.computerTurn()
+    assert jeu.noeuds > 0
+    assert jeu.temps >= 0
+    assert jeu.valeur != float("-inf")
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
@@ -501,4 +502,7 @@ if __name__ == "__main__":
     test_computerTurn_plateau_plein()
     test_partie_humain_contre_ia_jusqu_a_la_fin()
     test_partie_ia_contre_ia()
+    test_comparaison_recherche()
+    test_comparaison_partie()
+    test_play_garde_valeur_et_temps()
     print("Tous les tests passent.")
