@@ -63,6 +63,25 @@ MODE_CARTE_1 = pygame.Rect(MILIEU - 400, 140, 380, 340)
 MODE_CARTE_2 = pygame.Rect(MILIEU + 20, 140, 380, 340)
 BOUTON_RETOUR = pygame.Rect(MILIEU - 130, 520, 260, 46)
 
+# Fenêtre « Contre qui veux-tu jouer ? » (mode Humain contre IA)
+FENETRE_ADVERSAIRE = pygame.Rect(MILIEU - 370, 110, 740, 480)
+CARTE_SMART = pygame.Rect(MILIEU - 330, 200, 310, 270)
+CARTE_GANON = pygame.Rect(MILIEU + 20, 200, 310, 270)
+BOUTON_ANNULER = pygame.Rect(MILIEU - 110, 506, 220, 46)
+
+# Les deux adversaires possibles de l'humain : le même algorithme (Minimax alpha-bêta), deux heuristiques.
+# Smart Jack = le Robot, qui utilise l'heuristique 1 (celle du cours) comme l'IA 1 ;
+# Ganon Jack = le robot méchant, qui utilise l'heuristique 2 comme l'IA 2.
+ADVERSAIRES = {
+    "smart": {"perso": "robot", "nom": "Smart Jack", "heuristique": 1,
+              "texte": "Compte les lignes encore possibles"},
+    "ganon": {"perso": "mechant", "nom": "Ganon Jack", "heuristique": 2,
+             "texte": "Préfère les lignes presque complètes"},
+}
+
+# Les deux personnages affichés sur chaque carte du choix du mode
+PERSOS_CARTE = {"humain_ia": ("jack", "robot"), "ia_ia": ("robot", "mechant")}
+
 # ---------- Les deux modes de l'énoncé ----------
 # persos : quel personnage joue quel joueur (1 ou 2). noms, tour et victoire : les textes affichés.
 MODES = {
@@ -145,13 +164,15 @@ class Game:
         self.en_cours = True
         self.ecran_courant = "accueil"     # "accueil", "mode" ou "jeu"
         self.mode = "humain_ia"
+        self.adversaire = "smart"          # "smart" ou "ganon" : contre qui joue l'humain
+        self.appliquer_adversaire()
         self.nouvelle_partie()
 
     def nouvelle_partie(self):
         self.plateau = ConnectFourBoard()
         # La classe Play joue les coups sur ce même plateau. Dans le mode Humain contre IA,
         # l'humain est le joueur 1 (Jack) et l'IA le joueur 2 (Robot).
-        self.partie = Play(self.plateau, PROFONDEUR_IA, 1, 2)
+        self.partie = Play(self.plateau, PROFONDEUR_IA, ADVERSAIRES[self.adversaire]["heuristique"], 2)
         # Mode IA 1 contre IA 2 : chaque IA a son Play. IA 1 (pion 1) joue avec l'heuristique 1,
         # IA 2 (pion 2) avec l'heuristique 2 : les deux heuristiques sont distinctes.
         self.ias = {1: Play(self.plateau, PROFONDEUR_IA, 1, 1), 2: Play(self.plateau, PROFONDEUR_IA, 2, 2)}
@@ -184,6 +205,16 @@ class Game:
         if col > COLS - 1:
             col = COLS - 1
         return col
+
+    def appliquer_adversaire(self):
+        # Met le nom, la tête et les messages du joueur 2 du mode Humain contre IA
+        # d'après l'adversaire choisi (Smart Jack ou Ganon Jack).
+        adv = ADVERSAIRES[self.adversaire]
+        mode = MODES["humain_ia"]
+        mode["persos"][2] = adv["perso"]
+        mode["noms"][2] = adv["nom"]
+        mode["tour"][2] = "Tour de " + adv["nom"]
+        mode["victoire"][2] = adv["nom"] + " a gagné !"
 
     def perso(self, joueur):
         return MODES[self.mode]["persos"][joueur]
@@ -269,16 +300,34 @@ class Game:
         if self.ecran_courant == "accueil":
             return [(BOUTON_JOUER, "Jouer", "jouer", True), (BOUTON_QUITTER, "Quitter", "quitter", False)]
         if self.ecran_courant == "mode":
-            return [(MODE_CARTE_1, None, "humain_ia", False), (MODE_CARTE_2, None, "ia_ia", False),
-                    (BOUTON_RETOUR, "Retour", "retour", False)]
+            return self.boutons_mode()
+        if self.ecran_courant == "adversaire":
+            return [(CARTE_SMART, None, "smart", False), (CARTE_GANON, None, "ganon", False),
+                    (BOUTON_ANNULER, "Annuler", "annuler", False)]
         return [(BOUTON_REJOUER, "Rejouer", "rejouer", True), (BOUTON_MENU, "Menu", "menu", False)]
+
+    def boutons_mode(self):
+        # Les boutons de l'écran de choix du mode (dessinés aussi derrière la fenêtre du choix de l'adversaire).
+        return [(MODE_CARTE_1, None, "humain_ia", False), (MODE_CARTE_2, None, "ia_ia", False),
+                (BOUTON_RETOUR, "Retour", "retour", False)]
 
     def executer(self, action):
         if action == "jouer":
             self.ecran_courant = "mode"
         elif action == "quitter":
             self.en_cours = False
-        elif action == "humain_ia" or action == "ia_ia":
+        elif action == "humain_ia":
+            # On demande d'abord contre qui l'humain veut jouer.
+            self.ecran_courant = "adversaire"
+        elif action == "smart" or action == "ganon":
+            self.adversaire = action
+            self.appliquer_adversaire()
+            self.mode = "humain_ia"
+            self.nouvelle_partie()
+            self.ecran_courant = "jeu"
+        elif action == "annuler":
+            self.ecran_courant = "mode"
+        elif action == "ia_ia":
             self.mode = action
             self.nouvelle_partie()
             self.ecran_courant = "jeu"
@@ -289,10 +338,12 @@ class Game:
         elif action == "menu":
             self.ecran_courant = "mode"
 
-    def dessiner_boutons(self):
+    def dessiner_boutons(self, liste=None):
         # Les boutons en bois de l'écran courant (les cartes du choix du mode sont dessinées à part).
         souris = pygame.mouse.get_pos()
-        for zone, texte, action, principal in self.boutons():
+        if liste is None:
+            liste = self.boutons()
+        for zone, texte, action, principal in liste:
             if texte is not None:
                 if self.ecran_courant == "accueil":
                     taille = 28
@@ -319,6 +370,9 @@ class Game:
             self.dessiner_accueil()
         elif self.ecran_courant == "mode":
             self.dessiner_choix_mode()
+        elif self.ecran_courant == "adversaire":
+            self.dessiner_choix_mode()
+            self.dessiner_fenetre_adversaire()
         else:
             self.dessiner_partie()
         pygame.display.flip()
@@ -341,16 +395,37 @@ class Game:
     def dessiner_choix_mode(self):
         theme.ecrire(self.ecran, "Choisis un mode", 42, theme.TEXTE, (MILIEU, 56), True, "midtop")
         souris = pygame.mouse.get_pos()
-        for zone, texte, action, principal in self.boutons():
+        for zone, texte, action, principal in self.boutons_mode():
             if texte is not None:
                 continue
             # Une carte de mode : les deux personnages et le nom du mode
             self.ecran.blit(theme.carte(zone.w, zone.h), zone)
-            persos = MODES[action]["persos"]
-            self.dessiner_duo(zone, persos[1], persos[2], 120, zone.y + 190, 0.25)
+            persos = PERSOS_CARTE[action]
+            self.dessiner_duo(zone, persos[0], persos[1], 120, zone.y + 190, 0.25)
             theme.ecrire(self.ecran, MODES[action]["titre"], 28, theme.TEXTE, (zone.centerx, zone.y + 232), True, "midtop")
             theme.ecrire(self.ecran, MODES[action]["sous_titre"], 18, theme.TEXTE_DISCRET,
                          (zone.centerx, zone.y + 276), False, "midtop")
+            if zone.collidepoint(souris) and self.ecran_courant == "mode":
+                pygame.draw.rect(self.ecran, theme.OR, zone.inflate(8, 8), 3, border_radius=8)
+        self.dessiner_boutons(self.boutons_mode())
+
+    def dessiner_fenetre_adversaire(self):
+        # La fenêtre qui s'ouvre quand on choisit Humain contre IA : contre qui veux-tu jouer ?
+        # Le reste de l'écran est assombri, comme derrière une fenêtre de dialogue.
+        voile = pygame.Surface((theme.LARGEUR, theme.HAUTEUR), pygame.SRCALPHA)
+        voile.fill((0, 0, 0, 165))
+        self.ecran.blit(voile, (0, 0))
+        self.ecran.blit(theme.panneau(FENETRE_ADVERSAIRE.w, FENETRE_ADVERSAIRE.h), FENETRE_ADVERSAIRE)
+        theme.ecrire(self.ecran, "Contre qui veux-tu jouer ?", 30, theme.TEXTE,
+                     (MILIEU, FENETRE_ADVERSAIRE.y + 34), True, "midtop")
+        souris = pygame.mouse.get_pos()
+        for zone, cle in ((CARTE_SMART, "smart"), (CARTE_GANON, "ganon")):
+            adv = ADVERSAIRES[cle]
+            self.ecran.blit(theme.carte(zone.w, zone.h), zone)
+            tete = al.tete_a_hauteur(self.tetes[adv["perso"]][0], 120)
+            self.ecran.blit(tete, (zone.centerx - tete.get_width() // 2, zone.y + 24 + 120 - tete.get_height()))
+            theme.ecrire(self.ecran, adv["nom"], 26, theme.TEXTE, (zone.centerx, zone.y + 164), True, "midtop")
+            theme.ecrire(self.ecran, adv["texte"], 15, theme.TEXTE_DISCRET, (zone.centerx, zone.y + 208), False, "midtop")
             if zone.collidepoint(souris):
                 pygame.draw.rect(self.ecran, theme.OR, zone.inflate(8, 8), 3, border_radius=8)
         self.dessiner_boutons()

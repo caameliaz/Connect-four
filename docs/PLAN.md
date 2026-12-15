@@ -21,6 +21,7 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [ ] Étape 11 — Relecture : vérifier une par une les lignes de l'énoncé (`docs/SPEC.md`, section 1)
 
 ## Bonus hors énoncé (étapes 12 à 14) — seulement une fois les étapes 0 à 11 terminées
+- [x] Étape 10b — (bonus demandé par cam, hors énoncé) Fenêtre « Contre qui veux-tu jouer ? » avant le mode Humain contre IA : Smart Jack (heuristique 1) ou Ganon Jack (heuristique 2) — 2026-12-15 — docs/logs/2026-12-15_session-13.md
 - [ ] Étape 12 — Réglage de la vitesse dans le mode IA 1 contre IA 2
 - [ ] Étape 13 — Affichage du nombre de nœuds explorés et du temps de calcul de l'IA (dans la carte d'infos du panneau)
 - [ ] Étape 14 — Choix de la profondeur et de l'heuristique de chaque IA dans l'écran de choix du mode

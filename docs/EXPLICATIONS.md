@@ -144,6 +144,13 @@ Les deux utilisent Minimax alpha-bêta à la même profondeur (4), donc seule l'
 
 **Vérification.** Test : une partie complète IA 1 contre IA 2 se termine, chaque IA pose bien son propre pion, et les heuristiques sont différentes. Test de l'interface sans fenêtre : partie complète en 27 coups, gagnée par l'IA 1.
 
+### Bonus (demandé) — Choisir son adversaire : Smart Jack ou Ganon Jack
+Quand on choisit « Humain contre IA », une fenêtre demande **contre qui jouer**. Ce n'est pas dans l'énoncé : c'est un ajout demandé, qui réutilise ce qui existe déjà.
+- **Smart Jack** (le Robot au bonnet vert) joue avec l'heuristique 1, celle du cours (il compte les lignes encore possibles).
+- **Ganon Jack** (le robot méchant) joue avec l'heuristique 2 (il préfère les lignes presque complètes).
+
+Même algorithme (Minimax alpha-bêta, profondeur 4) pour les deux : seule l'heuristique change, comme dans le mode IA 1 contre IA 2 (le Robot = IA 1, le robot méchant = IA 2, avec les mêmes heuristiques). Le choix est gardé quand on clique sur « Rejouer ». « Annuler » ferme la fenêtre. Dans `gui.py` : le dictionnaire `ADVERSAIRES` et la méthode `dessiner_fenetre_adversaire`.
+
 ## 4. Ce qui reste à faire
 - **Étape 11** : relecture de l'énoncé, ligne par ligne.
 
