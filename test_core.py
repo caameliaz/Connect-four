@@ -426,11 +426,44 @@ def test_partie_humain_contre_ia_jusqu_a_la_fin():
     assert b.win(1) or b.win(2) or len(b.getPossibleMoves()) == 0
 
 
+def test_coup_refuse_hors_plateau_ou_en_l_air():
+    b = ConnectFourBoard()
+    assert b.makeMove(6, 0, 1) is False
+    assert b.makeMove(-1, 0, 1) is False
+    assert b.makeMove(5, 7, 1) is False
+    assert b.makeMove(3, 3, 1) is False   # un pion ne reste pas en l'air
+    assert b.board == ConnectFourBoard().board
+
+
+# ---------- Étape 10 : IA 1 contre IA 2 ----------
+
+def test_partie_ia_contre_ia():
+    # IA 1 (pion 1, heuristique 1) contre IA 2 (pion 2, heuristique 2) : la partie se termine,
+    # chaque IA joue son propre pion, et les deux heuristiques sont bien différentes.
+    b = ConnectFourBoard()
+    ia_1 = Play(b, profondeur=3, heuristique=1, piece_ia=1)
+    ia_2 = Play(b, profondeur=3, heuristique=2, piece_ia=2)
+    assert ia_1.heuristique != ia_2.heuristique
+    joueur = 1
+    nombre_de_coups = 0
+    while not b.gameOver():
+        if joueur == 1:
+            coup = ia_1.computerTurn()
+        else:
+            coup = ia_2.computerTurn()
+        assert b.board[coup[0]][coup[1]] == joueur
+        nombre_de_coups = nombre_de_coups + 1
+        joueur = 3 - joueur
+    assert nombre_de_coups <= ROWS * COLS
+    assert b.win(1) or b.win(2) or len(b.getPossibleMoves()) == 0
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
     test_chute_du_pion()
     test_coup_refuse()
+    test_coup_refuse_hors_plateau_ou_en_l_air()
     test_colonne_pleine()
     test_pas_de_victoire_au_depart()
     test_victoire_horizontale()
@@ -467,4 +500,5 @@ if __name__ == "__main__":
     test_computerTurn_pose_le_pion_de_l_ia()
     test_computerTurn_plateau_plein()
     test_partie_humain_contre_ia_jusqu_a_la_fin()
+    test_partie_ia_contre_ia()
     print("Tous les tests passent.")

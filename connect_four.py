@@ -70,32 +70,28 @@ class ConnectFourBoard:
         # Dépose le pion piece (1 ou 2) à la position (row, col).
         # Retourne True si le coup est possible (la case est bien celle où le pion tombe),
         # sinon le plateau n'est pas modifié et on retourne False.
-        if (row, col) not in self.getPossibleMoves():
+        if row < 0 or row >= ROWS or col < 0 or col >= COLS:
+            return False
+        # La case doit être vide, avec le sol ou un autre pion juste en dessous.
+        if self.board[row][col] != 0:
+            return False
+        if row < ROWS - 1 and self.board[row + 1][col] == 0:
             return False
         self.board[row][col] = piece
         return True
 
     def getWinningLine(self, piece):
-        # Retourne les 4 cases (row, col) alignées par le joueur piece, dans l'ordre, ou une liste vide
+        # Retourne les 4 cases (row, col) alignées par le joueur piece, ou une liste vide
         # s'il n'a pas gagné. Sert à win(), et à l'interface pour tracer la barre sur les 4 pions.
-        # Pour chaque case, on regarde les 4 directions : droite, bas, diagonale bas-droite
-        # et anti-diagonale bas-gauche.
-        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
-        for row in range(ROWS):
-            for col in range(COLS):
-                for d_row, d_col in directions:
-                    cases = []
-                    for k in range(4):
-                        r = row + k * d_row
-                        c = col + k * d_col
-                        # On sort si la case est en dehors du plateau ou si ce n'est pas un pion de piece.
-                        if r < 0 or r >= ROWS or c < 0 or c >= COLS:
-                            break
-                        if self.board[r][c] != piece:
-                            break
-                        cases.append((r, c))
-                    if len(cases) == 4:
-                        return cases
+        # On regarde chacune des 69 lignes possibles (FENETRES) : si ses 4 cases sont à piece, c'est gagné.
+        for fenetre in FENETRES:
+            alignees = True
+            for r, c in fenetre:
+                if self.board[r][c] != piece:
+                    alignees = False
+                    break
+            if alignees:
+                return fenetre
         return []
 
     def win(self, piece):
@@ -107,9 +103,11 @@ class ConnectFourBoard:
         # Vrai si l'un des deux joueurs a gagné, ou si le plateau est plein (match nul).
         if self.win(1) or self.win(2):
             return True
-        if len(self.getPossibleMoves()) == 0:
-            return True
-        return False
+        # Le plateau est plein quand toute la ligne du haut est remplie.
+        for col in range(COLS):
+            if self.board[0][col] == 0:
+                return False
+        return True
 
     def heuristicEval(self, piece):
         # Heuristique 1, celle du cours (Chapitre 4, Exemple 3 du Tic-tac-toe) :

@@ -123,8 +123,28 @@ L'IA réfléchit après l'affichage du pion de Jack, pour qu'on le voie arriver 
 
 **Vérification.** Tests : `humanTurn` pose le pion 1 et le fait monter colonne par colonne ; il refuse une colonne pleine sans rien modifier ; `computerTurn` pose un pion 2 ; `None` sur un plateau plein ; une partie complète Humain contre IA se termine sans erreur. Test de l'interface sans fenêtre : l'IA répond à chaque clic (0,03 s au plus par coup) et a gagné la partie contre des clics sans stratégie.
 
+### Audit avant l'étape 10 — vitesse et fidélité
+Avant d'aller plus loin, on a mesuré où l'IA perdait du temps (profil de la recherche). Le coupable : `getWinningLine`, appelée par `win` puis `gameOver` à **chaque noeud**, parcourait tout le plateau case par case et fabriquait des listes. Elle utilise maintenant les 69 lignes déjà préparées (`FENETRES`), et s'arrête dès qu'une ligne est complète. En plus :
+- `gameOver` regarde la ligne du haut pour savoir si le plateau est plein (au lieu de recalculer les coups possibles) ;
+- `makeMove` vérifie directement la case (vide, avec le sol ou un pion dessous) au lieu de construire la liste des coups ;
+- `copier_plateau` copie les 6 lignes d'un coup.
+
+Résultat : exactement les mêmes coups et le même nombre de noeuds qu'avant, mais **2,5 fois plus vite** (environ 31 µs par noeud au lieu de 80). Depuis un milieu de partie, la profondeur 6 prend 0,07 s (0,09 s avec l'heuristique 2). L'affichage coûte 2 ms par image (le budget à 60 images par seconde est de 16 ms).
+
+Contrôle de fidélité : les règles ne vivent que dans `ConnectFourBoard` (l'interface et `Play` ne font que les appeler ; l'interface lit seulement les cases pour les dessiner), seuls `pygame` et la bibliothèque standard sont utilisés, et l'algorithme suit la Figure 4.13. Ce qui est ajouté en plus de l'énoncé : `getWinningLine` (barre de victoire), `copier_plateau`, le compteur `noeuds`, `heuristicEval2` (obligatoire : deux heuristiques distinctes) et l'ordre des colonnes du centre vers les bords.
+
+### Étape 10 — IA 1 contre IA 2
+Chaque IA a son propre objet `Play` sur le même plateau, avec son pion et son heuristique :
+- **IA 1** (Robot, pion 1, joue en premier) : heuristique 1, celle du cours ;
+- **IA 2** (robot méchant, pion 2) : heuristique 2.
+
+Les deux utilisent Minimax alpha-bêta à la même profondeur (4), donc seule l'heuristique les distingue, comme le demande l'énoncé. La partie se joue toute seule : à chaque tour, l'IA dont c'est le tour appelle `computerTurn()`. Une pause de 0,7 s après l'arrivée de chaque pion permet de suivre la partie. Le jeu à deux souris provisoire a disparu ; le panneau indique « Les deux IA jouent toutes seules ».
+
+**À savoir.** Les deux IA sont déterministes (pas de hasard) : lancer deux fois la partie donne exactement la même partie. Le hasard n'est pas dans l'énoncé, on n'en a pas ajouté.
+
+**Vérification.** Test : une partie complète IA 1 contre IA 2 se termine, chaque IA pose bien son propre pion, et les heuristiques sont différentes. Test de l'interface sans fenêtre : partie complète en 27 coups, gagnée par l'IA 1.
+
 ## 4. Ce qui reste à faire
-- **Étape 10** : le mode IA 1 contre IA 2.
 - **Étape 11** : relecture de l'énoncé, ligne par ligne.
 
 Ce fichier sera complété à chacune de ces étapes.

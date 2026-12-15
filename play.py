@@ -10,8 +10,7 @@ def copier_plateau(board):
     # on joue le coup sur la copie, le plateau d'origine n'est jamais modifié.
     copie = ConnectFourBoard()
     for row in range(ROWS):
-        for col in range(COLS):
-            copie.board[row][col] = board.board[row][col]
+        copie.board[row] = board.board[row][:]
     return copie
 
 

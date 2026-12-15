@@ -17,7 +17,7 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [x] Étape 7 — Heuristique 2 (`heuristicEval2`, lignes pondérées par le nombre de pions + bonus du centre) + tests — 2026-12-14 — docs/logs/2026-12-14_session-09.md
 - [x] Étape 8 — `MinimaxAlphaBetaPruning` (Figure 4.13 du chapitre) + tests — 2026-12-15 — docs/logs/2026-12-15_session-10.md
 - [x] Étape 9 — Classe `Play` (`humanTurn`, `computerTurn`) et mode Humain contre IA dans l'interface (l'IA joue avec l'heuristique 1, le joueur humain clique ; retire le jeu à deux souris provisoire) — 2026-12-15 — docs/logs/2026-12-15_session-11.md
-- [ ] Étape 10 — Mode IA 1 contre IA 2 dans l'interface (heuristique 1 contre heuristique 2, petite pause fixe entre les coups pour suivre la partie)
+- [x] Étape 10 — Mode IA 1 contre IA 2 dans l'interface (heuristique 1 contre heuristique 2, petite pause fixe entre les coups pour suivre la partie) — 2026-12-15 — docs/logs/2026-12-15_session-12.md
 - [ ] Étape 11 — Relecture : vérifier une par une les lignes de l'énoncé (`docs/SPEC.md`, section 1)
 
 ## Bonus hors énoncé (étapes 12 à 14) — seulement une fois les étapes 0 à 11 terminées
@@ -30,4 +30,4 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [ ] Étape 16 — Explications (`docs/EXPLICATIONS.md`) : le fichier existe déjà et est complété à chaque étape ; ici, relecture finale
 
 ## Prochaine étape
-Étape 10 — Mode IA 1 contre IA 2 dans l'interface. Deux objets `Play` sur le même plateau : IA 1 (pion 1, Robot) avec l'heuristique 1, IA 2 (pion 2, robot méchant) avec l'heuristique 2 (`Play(plateau, profondeur, heuristique, piece_ia)`). Dans `gui.py`, remplacer le jeu à deux souris provisoire de `clic_sur_colonne` (branche `else`) : les IA jouent toutes seules avec `computerTurn()`, avec une petite pause fixe entre les coups pour suivre la partie (compter les millisecondes avec `pygame.time.get_ticks()`). Attention : `computerTurn` joue le pion `piece_ia`, donc chaque IA a son propre `Play`. Adapter `tour_de_l_ia` et le texte d'aide « Clique sur une colonne » (à retirer dans ce mode). Tests : une partie IA 1 contre IA 2 se termine ; les deux IA ont bien des heuristiques différentes. Compléter `docs/EXPLICATIONS.md`.
+Étape 11 — Relecture : vérifier une par une les lignes de l'énoncé (`docs/SPEC.md`, section 1) contre le code : classe `ConnectFourBoard` (`board`, `getPossibleMoves`, `makeMove`, `win`, `gameOver`, `heuristicEval`), classe `Play` (`humanTurn`, `computerTurn`, `MinimaxAlphaBetaPruning`), les deux modes de l'application, Minimax alpha-bêta avec heuristique, deux heuristiques distinctes. Noter dans le log tout écart ou extra. Aucun code nouveau sauf correction d'un écart. Compléter `docs/EXPLICATIONS.md` si besoin.

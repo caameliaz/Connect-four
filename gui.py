@@ -20,6 +20,8 @@ from play import Play
 
 # Profondeur de recherche de l'IA (nombre de coups regardés à l'avance)
 PROFONDEUR_IA = 4
+# Pause entre deux coups dans le mode IA 1 contre IA 2 (en millisecondes), pour pouvoir suivre la partie
+PAUSE_IA_MS = 700
 
 # ---------- Dimensions (en pixels) ----------
 CASE = 90                      # taille d'une case du plateau
@@ -150,6 +152,10 @@ class Game:
         # La classe Play joue les coups sur ce même plateau. Dans le mode Humain contre IA,
         # l'humain est le joueur 1 (Jack) et l'IA le joueur 2 (Robot).
         self.partie = Play(self.plateau, PROFONDEUR_IA, 1, 2)
+        # Mode IA 1 contre IA 2 : chaque IA a son Play. IA 1 (pion 1) joue avec l'heuristique 1,
+        # IA 2 (pion 2) avec l'heuristique 2 : les deux heuristiques sont distinctes.
+        self.ias = {1: Play(self.plateau, PROFONDEUR_IA, 1, 1), 2: Play(self.plateau, PROFONDEUR_IA, 2, 2)}
+        self.temps_dernier_coup = pygame.time.get_ticks()   # sert à la pause entre les coups des IA
         self.joueur = 1
         self.etat = "jeu"          # "jeu" : on attend un clic, "chute" : un pion tombe, "fin" : partie terminée
         self.gagnant = 0           # 1 ou 2 si quelqu'un a gagné, 0 sinon (match nul ou partie en cours)
@@ -193,28 +199,32 @@ class Game:
         self.etat = "chute"
 
     def clic_sur_colonne(self, col):
-        # Le joueur a cliqué sur une colonne.
-        if self.mode == "humain_ia":
-            # Seul l'humain (joueur 1) clique ; c'est Play.humanTurn qui joue son coup.
-            if self.joueur == 1:
-                coup = self.partie.humanTurn(col)
-                if coup is not None:
-                    self.lancer_chute(coup)
-        else:
-            # Provisoire (jusqu'à l'étape 10) : dans le mode IA 1 contre IA 2, les deux camps se jouent à la souris.
-            for row, c in self.plateau.getPossibleMoves():
-                if c == col:
-                    self.plateau.makeMove(row, c, self.joueur)
-                    self.lancer_chute((row, c))
-                    return
+        # Le joueur a cliqué sur une colonne. Seul l'humain (joueur 1) clique, et seulement dans le
+        # mode Humain contre IA : c'est Play.humanTurn qui joue son coup.
+        if self.mode == "humain_ia" and self.joueur == 1:
+            coup = self.partie.humanTurn(col)
+            if coup is not None:
+                self.lancer_chute(coup)
 
     def tour_de_l_ia(self):
-        # Vrai quand c'est à l'IA de jouer (mode Humain contre IA, joueur 2, aucun pion en train de tomber).
-        return self.mode == "humain_ia" and self.etat == "jeu" and self.joueur == 2
+        # Vrai quand c'est à une IA de jouer (aucun pion en train de tomber) :
+        # le joueur 2 dans le mode Humain contre IA, les deux joueurs dans le mode IA 1 contre IA 2.
+        if self.etat != "jeu":
+            return False
+        return self.mode == "ia_ia" or self.joueur == 2
+
+    def ia_peut_jouer(self):
+        # Dans le mode IA 1 contre IA 2, on attend un peu après chaque coup. Dans l'autre mode, l'IA répond tout de suite.
+        if self.mode == "ia_ia":
+            return pygame.time.get_ticks() - self.temps_dernier_coup >= PAUSE_IA_MS
+        return True
 
     def faire_jouer_ia(self):
         # L'IA choisit son coup avec Minimax alpha-bêta (Play.computerTurn), puis le pion tombe.
-        coup = self.partie.computerTurn()
+        if self.mode == "ia_ia":
+            coup = self.ias[self.joueur].computerTurn()
+        else:
+            coup = self.partie.computerTurn()
         if coup is not None:
             self.lancer_chute(coup)
 
@@ -229,6 +239,7 @@ class Game:
             self.apres_coup()
 
     def apres_coup(self):
+        self.temps_dernier_coup = pygame.time.get_ticks()
         if self.plateau.win(self.joueur):
             self.gagnant = self.joueur
             self.ligne_gagnante = self.plateau.getWinningLine(self.joueur)
@@ -473,7 +484,11 @@ class Game:
             theme.ecrire(self.ecran, "-", 16, theme.TEXTE, (CARTE_IA.right - 16, y), True, "topright")
 
         self.dessiner_boutons()
-        theme.ecrire(self.ecran, "Clique sur une colonne", 14, theme.TEXTE_DISCRET,
+        if self.mode == "humain_ia":
+            aide = "Clique sur une colonne"
+        else:
+            aide = "Les deux IA jouent toutes seules"
+        theme.ecrire(self.ecran, aide, 14, theme.TEXTE_DISCRET,
                      (PX + PL // 2, 668), False, "midtop")
 
     # ---------- Boucle principale ----------
@@ -499,7 +514,7 @@ class Game:
                 self.avancer_chute()
             self.dessiner()
             # L'IA réfléchit après l'affichage, pour que le pion de l'humain soit déjà visible.
-            if self.ecran_courant == "jeu" and self.tour_de_l_ia():
+            if self.ecran_courant == "jeu" and self.tour_de_l_ia() and self.ia_peut_jouer():
                 self.faire_jouer_ia()
             self.horloge.tick(60)
         pygame.quit()
