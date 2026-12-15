@@ -212,6 +212,57 @@ def test_heuristique_ligne_bloquee_par_adversaire():
     assert b.heuristicEval(1) < avant
 
 
+def test_heuristique2_plateau_vide():
+    b = ConnectFourBoard()
+    assert b.heuristicEval2(1) == 0
+    assert b.heuristicEval2(2) == 0
+
+
+def test_heuristique2_un_pion_au_centre():
+    # Un pion en bas au centre est dans 7 lignes (7 x 1 point) et dans la colonne du centre (+3) : 10.
+    b = ConnectFourBoard()
+    poser(b, [(5, 3, 1)])
+    assert b.heuristicEval2(1) == 10
+    assert b.heuristicEval2(2) == -10
+
+
+def test_heuristique2_symetrie():
+    b = ConnectFourBoard()
+    poser(b, [(5, 3, 1), (5, 2, 2), (4, 3, 1), (5, 4, 2), (3, 3, 1)])
+    assert b.heuristicEval2(1) == -b.heuristicEval2(2)
+
+
+def test_heuristique2_trois_valent_plus_que_deux():
+    # Contrairement à l'heuristique 1, avoir plus de pions dans une ligne ouverte rapporte plus.
+    deux = ConnectFourBoard()
+    poser(deux, [(5, 1, 1), (5, 2, 1)])
+    trois = ConnectFourBoard()
+    poser(trois, [(5, 1, 1), (5, 2, 1), (5, 3, 1)])
+    assert trois.heuristicEval2(1) > deux.heuristicEval2(1)
+
+
+def test_heuristique2_victoire():
+    b = ConnectFourBoard()
+    poser(b, [(5, 0, 1), (5, 1, 1), (5, 2, 1), (5, 3, 1)])
+    assert b.heuristicEval2(1) == VICTOIRE
+    assert b.heuristicEval2(2) == -VICTOIRE
+
+
+def test_heuristique2_differente_de_la_1():
+    # Trois pions alignés, ouverts : l'heuristique 1 ne fait pas la différence avec deux pions,
+    # l'heuristique 2 si. Les deux heuristiques donnent donc des valeurs différentes.
+    b = ConnectFourBoard()
+    poser(b, [(5, 1, 1), (5, 2, 1), (5, 3, 1), (5, 5, 2)])
+    assert b.heuristicEval(1) != b.heuristicEval2(1)
+
+
+def test_heuristique_valeur_de_victoire_la_plus_grande():
+    # Même sur un plateau très favorable, aucune heuristique n'atteint la valeur d'une victoire.
+    b = ConnectFourBoard()
+    poser(b, [(5, 1, 1), (5, 2, 1), (5, 3, 1), (4, 1, 1), (4, 2, 1), (4, 3, 1), (3, 1, 1), (3, 2, 1), (3, 3, 1)])
+    assert b.heuristicEval2(1) < VICTOIRE
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
@@ -235,4 +286,11 @@ if __name__ == "__main__":
     test_heuristique_symetrie()
     test_heuristique_victoire()
     test_heuristique_ligne_bloquee_par_adversaire()
+    test_heuristique2_plateau_vide()
+    test_heuristique2_un_pion_au_centre()
+    test_heuristique2_symetrie()
+    test_heuristique2_trois_valent_plus_que_deux()
+    test_heuristique2_victoire()
+    test_heuristique2_differente_de_la_1()
+    test_heuristique_valeur_de_victoire_la_plus_grande()
     print("Tous les tests passent.")

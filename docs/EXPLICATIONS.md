@@ -63,14 +63,30 @@ Une ligne gagnante est « encore possible » pour un joueur si elle ne contient 
 
 **Exemple.** Plateau vide : chacun a 69 lignes, résultat 0. Je pose un pion en bas au centre : l'adversaire perd 7 lignes (4 horizontales, 1 verticale, 2 diagonales passent par cette case), donc le résultat vaut **+7** pour moi et **−7** pour lui. Un pion dans le coin ne bloque que 3 lignes : il vaut moins, ce qui correspond bien à l'intuition qu'il vaut mieux jouer au centre.
 
-**Un ajout nécessaire : la victoire.** Avec la seule formule, un alignement de 4 pions ne vaut pas plus qu'une simple ligne possible, et l'IA ne chercherait pas à gagner. Si un joueur a déjà aligné 4 pions, la fonction renvoie donc `VICTOIRE` (1000, bien plus grand que n'importe quelle différence de lignes, qui reste entre −69 et 69) ou `−VICTOIRE` si c'est l'adversaire.
+**Un ajout nécessaire : la victoire.** Avec la seule formule, un alignement de 4 pions ne vaut pas plus qu'une simple ligne possible, et l'IA ne chercherait pas à gagner. Si un joueur a déjà aligné 4 pions, la fonction renvoie donc `VICTOIRE` (100 000, bien plus grand que n'importe quelle valeur d'un plateau en cours de partie) ou `−VICTOIRE` si c'est l'adversaire.
 
 **Pourquoi c'est efficace.** Les 69 lignes sont préparées une fois pour toutes. Une évaluation lit au plus 276 cases : environ 35 microsecondes. C'est important car Minimax appelle cette fonction des milliers de fois par coup.
 
-**Vérification.** Tests : 69 lignes, plateau vide = 0, pion central = +7 / −7, pion de coin = 3, symétrie (ce qui est bon pour l'un est mauvais pour l'autre du même montant), victoire = ±1000, une ligne bloquée par l'adversaire fait baisser la valeur.
+**Vérification.** Tests : 69 lignes, plateau vide = 0, pion central = +7 / −7, pion de coin = 3, symétrie (ce qui est bon pour l'un est mauvais pour l'autre du même montant), victoire = ±`VICTOIRE`, une ligne bloquée par l'adversaire fait baisser la valeur.
+
+### Étape 7 — Heuristique 2 : `heuristicEval2(piece)`
+**Pourquoi une deuxième.** L'énoncé veut, dans le mode IA 1 contre IA 2, des IA avec des **heuristiques distinctes**. Le cours n'en donne qu'une (la 1). La 2 est donc notre idée.
+
+**Le défaut de la 1.** Elle compte seulement les lignes encore *possibles*. Une ligne avec 1 pion vaut autant qu'une ligne avec 3 pions, alors que la deuxième est bien plus proche de la victoire.
+
+**L'idée de la 2.** Comme dans le projet Sokoban, où l'heuristique 2 était plus riche que la 1 en mesurant la distance au but, ici une ligne vaut plus quand elle est proche d'être complète. Pour chacune des 69 lignes :
+- sans pion adverse, elle rapporte selon mes pions dedans : 0 pion → 0 point, 1 → 1, 2 → 10, 3 → 100 ;
+- sans pion à moi, elle fait perdre de la même façon selon les pions adverses.
+
+On ajoute 3 points par pion dans la colonne du centre (qui est dans le plus de lignes possibles) et on en retire 3 par pion adverse au centre. Un joueur qui a gagné donne toujours ±`VICTOIRE`.
+
+**Exemple.** Un seul pion en bas au centre : 7 lignes à 1 point + 3 (colonne du centre) = **10**. Trois pions alignés et ouverts : deux lignes à 100 points, donc beaucoup plus ; l'heuristique 1 ne ferait pas la différence entre 2 et 3 pions.
+
+**Pourquoi les poids 1, 10, 100.** Chaque pion de plus dans une ligne rend la ligne beaucoup plus dangereuse : trois lignes à 2 pions (30 points) valent moins qu'une seule ligne à 3 pions (100 points), ce qui pousse l'IA à préparer des menaces plutôt qu'à les éparpiller.
+
+**Vérification.** Tests : plateau vide = 0, pion central = ±10, symétrie, 3 pions valent plus que 2, victoire = ±`VICTOIRE`, et les deux heuristiques donnent des valeurs différentes sur un même plateau. Temps : 10 000 évaluations en 0,31 s.
 
 ## 4. Ce qui reste à faire
-- **Étape 7** : une 2ᵉ heuristique, différente de la 1 (obligatoire pour le mode IA 1 contre IA 2).
 - **Étape 8** : `MinimaxAlphaBetaPruning`, fidèle à la Figure 4.13 du cours.
 - **Étape 9** : la classe `Play` et le mode Humain contre IA.
 - **Étape 10** : le mode IA 1 contre IA 2.

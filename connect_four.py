@@ -8,9 +8,14 @@
 ROWS = 6
 COLS = 7
 
-# Valeur renvoyée par heuristicEval quand un joueur a déjà gagné (bien plus grande que n'importe
-# quelle différence de lignes possibles, qui reste entre -69 et 69).
-VICTOIRE = 1000
+# Valeur renvoyée par les heuristiques quand un joueur a déjà gagné : bien plus grande que
+# n'importe quelle valeur qu'une heuristique peut donner sur un plateau en cours de partie.
+VICTOIRE = 100000
+
+# Heuristique 2 : valeur d'une ligne encore possible selon le nombre de pions déjà posés dedans
+# (0, 1, 2 ou 3 pions), et bonus pour chaque pion dans la colonne du centre.
+POIDS_LIGNE = [0, 1, 10, 100]
+BONUS_CENTRE = 3
 
 
 def creer_fenetres():
@@ -135,3 +140,37 @@ class ConnectFourBoard:
             if mes_pions == 0:
                 lignes_adverses += 1
         return mes_lignes - lignes_adverses
+
+    def heuristicEval2(self, piece):
+        # Heuristique 2 (différente de la 1, pour le mode IA 1 contre IA 2). Elle n'est pas dans le cours.
+        # Idée : comme la distance au but des heuristiques de Sokoban, une ligne vaut d'autant plus
+        # qu'elle est proche d'être complète. Pour chaque ligne de 4 cases (FENETRES) :
+        # - sans pion adverse, elle rapporte POIDS_LIGNE[nombre de mes pions] (0, 1, 10 ou 100) ;
+        # - sans pion à moi, elle fait perdre POIDS_LIGNE[nombre de pions adverses].
+        # Puis chaque pion dans la colonne du centre (la plus utile, elle est dans le plus de lignes)
+        # rapporte BONUS_CENTRE, et chaque pion adverse au centre le retire.
+        # Comme pour la 1, un joueur qui a déjà gagné donne VICTOIRE (ou -VICTOIRE).
+        adversaire = 3 - piece
+        total = 0
+        for fenetre in FENETRES:
+            mes_pions = 0
+            pions_adverses = 0
+            for r, c in fenetre:
+                if self.board[r][c] == piece:
+                    mes_pions += 1
+                elif self.board[r][c] == adversaire:
+                    pions_adverses += 1
+            if mes_pions == 4:
+                return VICTOIRE
+            if pions_adverses == 4:
+                return -VICTOIRE
+            if pions_adverses == 0:
+                total += POIDS_LIGNE[mes_pions]
+            if mes_pions == 0:
+                total -= POIDS_LIGNE[pions_adverses]
+        for row in range(ROWS):
+            if self.board[row][COLS // 2] == piece:
+                total += BONUS_CENTRE
+            elif self.board[row][COLS // 2] == adversaire:
+                total -= BONUS_CENTRE
+        return total
