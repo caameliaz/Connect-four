@@ -368,6 +368,64 @@ def test_elagage_meme_valeur_que_minimax_simple():
             assert jeu.noeuds < compteur[0]
 
 
+# ---------- Étape 9 : humanTurn et computerTurn ----------
+
+def test_humanTurn_pose_le_pion_de_l_humain():
+    b = ConnectFourBoard()
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    assert jeu.humanTurn(3) == (5, 3)
+    assert b.board[5][3] == 1
+    assert jeu.humanTurn(3) == (4, 3)
+    assert b.board[4][3] == 1
+
+
+def test_humanTurn_refuse_une_colonne_pleine():
+    b = ConnectFourBoard()
+    poser(b, [(0, 2, 2), (1, 2, 1), (2, 2, 1), (3, 2, 2), (4, 2, 2), (5, 2, 1)])
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    avant = copier_plateau(b)
+    assert jeu.humanTurn(2) is None
+    assert b.board == avant.board
+
+
+def test_computerTurn_pose_le_pion_de_l_ia():
+    b = ConnectFourBoard()
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    jeu.humanTurn(0)
+    coup = jeu.computerTurn()
+    assert b.board[coup[0]][coup[1]] == 2
+    nombre_de_pions = 0
+    for ligne in b.board:
+        for case in ligne:
+            if case != 0:
+                nombre_de_pions = nombre_de_pions + 1
+    assert nombre_de_pions == 2
+
+
+def test_computerTurn_plateau_plein():
+    b = ConnectFourBoard()
+    for row in range(ROWS):
+        for col in range(COLS):
+            b.board[row][col] = 1
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    assert jeu.computerTurn() is None
+
+
+def test_partie_humain_contre_ia_jusqu_a_la_fin():
+    # L'humain joue toujours la première colonne libre ; la partie doit se terminer sans erreur.
+    b = ConnectFourBoard()
+    jeu = Play(b, profondeur=3, heuristique=1, piece_ia=2)
+    coups = 0
+    while not b.gameOver():
+        colonne_libre = b.getPossibleMoves()[0][1]
+        jeu.humanTurn(colonne_libre)
+        if not b.gameOver():
+            jeu.computerTurn()
+        coups = coups + 1
+        assert coups < 50
+    assert b.win(1) or b.win(2) or len(b.getPossibleMoves()) == 0
+
+
 if __name__ == "__main__":
     test_plateau_vide()
     test_coups_possibles_plateau_vide()
@@ -404,4 +462,9 @@ if __name__ == "__main__":
     test_ia_ne_modifie_pas_le_plateau()
     test_ia_plateau_plein_pas_de_coup()
     test_elagage_meme_valeur_que_minimax_simple()
+    test_humanTurn_pose_le_pion_de_l_humain()
+    test_humanTurn_refuse_une_colonne_pleine()
+    test_computerTurn_pose_le_pion_de_l_ia()
+    test_computerTurn_plateau_plein()
+    test_partie_humain_contre_ia_jusqu_a_la_fin()
     print("Tous les tests passent.")

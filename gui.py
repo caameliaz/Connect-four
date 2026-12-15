@@ -16,6 +16,10 @@ import pygame
 import assets_loader as al
 import theme
 from connect_four import ConnectFourBoard, ROWS, COLS
+from play import Play
+
+# Profondeur de recherche de l'IA (nombre de coups regardés à l'avance)
+PROFONDEUR_IA = 4
 
 # ---------- Dimensions (en pixels) ----------
 CASE = 90                      # taille d'une case du plateau
@@ -143,6 +147,9 @@ class Game:
 
     def nouvelle_partie(self):
         self.plateau = ConnectFourBoard()
+        # La classe Play joue les coups sur ce même plateau. Dans le mode Humain contre IA,
+        # l'humain est le joueur 1 (Jack) et l'IA le joueur 2 (Robot).
+        self.partie = Play(self.plateau, PROFONDEUR_IA, 1, 2)
         self.joueur = 1
         self.etat = "jeu"          # "jeu" : on attend un clic, "chute" : un pion tombe, "fin" : partie terminée
         self.gagnant = 0           # 1 ou 2 si quelqu'un a gagné, 0 sinon (match nul ou partie en cours)
@@ -176,17 +183,40 @@ class Game:
         return MODES[self.mode]["persos"][joueur]
 
     # ---------- Déroulement de la partie ----------
-    def jouer_colonne(self, col):
-        # On demande à ConnectFourBoard où le pion tomberait dans cette colonne.
-        for row, c in self.plateau.getPossibleMoves():
-            if c == col:
-                self.chute_row = row
-                self.chute_col = col
-                self.chute_y = PION_Y
-                self.chute_vitesse = 0
-                self.etat = "chute"
-                return
-        # Colonne pleine : on ne fait rien.
+    def lancer_chute(self, coup):
+        # Le coup (row, col) est déjà joué sur le plateau : on lance seulement l'animation du pion
+        # qui tombe. Pendant la chute, la case d'arrivée reste cachée (voir dessiner_partie).
+        self.chute_row = coup[0]
+        self.chute_col = coup[1]
+        self.chute_y = PION_Y
+        self.chute_vitesse = 0
+        self.etat = "chute"
+
+    def clic_sur_colonne(self, col):
+        # Le joueur a cliqué sur une colonne.
+        if self.mode == "humain_ia":
+            # Seul l'humain (joueur 1) clique ; c'est Play.humanTurn qui joue son coup.
+            if self.joueur == 1:
+                coup = self.partie.humanTurn(col)
+                if coup is not None:
+                    self.lancer_chute(coup)
+        else:
+            # Provisoire (jusqu'à l'étape 10) : dans le mode IA 1 contre IA 2, les deux camps se jouent à la souris.
+            for row, c in self.plateau.getPossibleMoves():
+                if c == col:
+                    self.plateau.makeMove(row, c, self.joueur)
+                    self.lancer_chute((row, c))
+                    return
+
+    def tour_de_l_ia(self):
+        # Vrai quand c'est à l'IA de jouer (mode Humain contre IA, joueur 2, aucun pion en train de tomber).
+        return self.mode == "humain_ia" and self.etat == "jeu" and self.joueur == 2
+
+    def faire_jouer_ia(self):
+        # L'IA choisit son coup avec Minimax alpha-bêta (Play.computerTurn), puis le pion tombe.
+        coup = self.partie.computerTurn()
+        if coup is not None:
+            self.lancer_chute(coup)
 
     def avancer_chute(self):
         # Le pion accélère en tombant. Quand il arrive à sa case, on joue vraiment le coup.
@@ -195,7 +225,6 @@ class Game:
         arrivee = self.centre_y(self.chute_row)
         if self.chute_y >= arrivee:
             self.chute_y = arrivee
-            self.plateau.makeMove(self.chute_row, self.chute_col, self.joueur)
             self.derniere_colonne = self.chute_col + 1
             self.apres_coup()
 
@@ -323,7 +352,9 @@ class Game:
         for row in range(ROWS):
             for col in range(COLS):
                 piece = self.plateau.board[row][col]
-                if piece != 0:
+                # Le pion qui tombe est déjà dans le plateau : on le cache jusqu'à son arrivée.
+                cache = self.etat == "chute" and row == self.chute_row and col == self.chute_col
+                if piece != 0 and not cache:
                     self.dessiner_piece(piece, self.centre_x(col), self.centre_y(row))
 
         # Pion en train de tomber : il passe derrière la face avant, on ne le voit que par les trous
@@ -335,7 +366,7 @@ class Game:
 
         # Pion qui suit la souris au-dessus du plateau (il reste sur la première ou la dernière colonne
         # si la souris sort du plateau)
-        if self.etat == "jeu":
+        if self.etat == "jeu" and not self.tour_de_l_ia():
             col = self.colonne_proche(pygame.mouse.get_pos()[0])
             self.dessiner_piece(self.joueur, self.centre_x(col), PION_Y)
 
@@ -453,7 +484,7 @@ class Game:
                 return
         if self.ecran_courant == "jeu" and self.etat == "jeu" and position[0] < PANNEAU_CADRE.x:
             # Un clic à gauche du panneau lâche le pion dans la colonne affichée
-            self.jouer_colonne(self.colonne_proche(position[0]))
+            self.clic_sur_colonne(self.colonne_proche(position[0]))
 
     def run(self):
         while self.en_cours:
@@ -467,5 +498,8 @@ class Game:
             if self.ecran_courant == "jeu" and self.etat == "chute":
                 self.avancer_chute()
             self.dessiner()
+            # L'IA réfléchit après l'affichage, pour que le pion de l'humain soit déjà visible.
+            if self.ecran_courant == "jeu" and self.tour_de_l_ia():
+                self.faire_jouer_ia()
             self.horloge.tick(60)
         pygame.quit()

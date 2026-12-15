@@ -107,8 +107,23 @@ Le résultat est exactement le même que le Minimax sans élagage, mais avec bea
 
 **Vérification.** Tests : ordre des colonnes ; l'IA joue le coup gagnant immédiat ; l'IA bloque l'alignement de 3 de l'adversaire (avec les deux heuristiques) ; le plateau n'est pas modifié par la recherche ; pas de coup sur un plateau plein ; sur 4 plateaux et les 2 heuristiques, la valeur d'alpha-bêta est **identique** à celle d'un Minimax sans élagage, avec moins de noeuds. Temps depuis un plateau vide : profondeur 4 → 172 noeuds (0,01 s), profondeur 6 → 1 248 noeuds (0,10 s) avec l'heuristique 1.
 
+### Étape 9 — Humain contre IA : `humanTurn`, `computerTurn` et l'interface
+**La classe `Play`** reçoit le plateau de la partie et joue les coups dessus. L'IA est toujours le joueur 2 (Robot), l'humain le joueur 1 (Jack, qui commence).
+- `humanTurn(col)` : le pion de l'humain tombe dans la colonne choisie. Retourne le coup `(row, col)`, ou `None` si la colonne est pleine (rien ne change, l'humain peut recliquer).
+- `computerTurn()` : appelle `MinimaxAlphaBetaPruning()`, joue le coup trouvé sur le plateau et le retourne.
+
+**Dans l'interface (`gui.py`).** Les règles ne sont pas réécrites : l'interface demande à `Play` de jouer, puis anime le pion qui tombe.
+1. Tu cliques sur une colonne : `humanTurn(col)` joue le coup, le pion tombe (la case d'arrivée reste cachée pendant la chute).
+2. Dès que le pion de Jack est posé et affiché, c'est le tour du Robot : `computerTurn()` choisit et joue son coup, et son pion tombe à son tour.
+3. Si quelqu'un a aligné 4 pions ou si le plateau est plein, la partie s'arrête comme avant.
+
+L'IA réfléchit après l'affichage du pion de Jack, pour qu'on le voie arriver avant le calcul. Profondeur utilisée : 4 coups (`PROFONDEUR_IA` dans `gui.py`), heuristique 1 (celle du cours). Le calcul prend moins d'un dixième de seconde.
+
+**Provisoire.** Dans le mode IA 1 contre IA 2, les deux camps se jouent encore à la souris : ce sera remplacé à l'étape 10.
+
+**Vérification.** Tests : `humanTurn` pose le pion 1 et le fait monter colonne par colonne ; il refuse une colonne pleine sans rien modifier ; `computerTurn` pose un pion 2 ; `None` sur un plateau plein ; une partie complète Humain contre IA se termine sans erreur. Test de l'interface sans fenêtre : l'IA répond à chaque clic (0,03 s au plus par coup) et a gagné la partie contre des clics sans stratégie.
+
 ## 4. Ce qui reste à faire
-- **Étape 9** : la classe `Play` et le mode Humain contre IA.
 - **Étape 10** : le mode IA 1 contre IA 2.
 - **Étape 11** : relecture de l'énoncé, ligne par ligne.
 

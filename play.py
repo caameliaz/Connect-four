@@ -44,14 +44,25 @@ class Play:
         # Nombre de noeuds visités par la dernière recherche (sert à voir l'effet de l'élagage).
         self.noeuds = 0
 
-    def humanTurn(self):
-        # Permet à l'utilisateur de jouer son tour.
-        pass
+    def humanTurn(self, col):
+        # Permet à l'utilisateur de jouer son tour : il choisit la colonne col (de 0 à 6).
+        # Le pion de l'humain tombe dans cette colonne. Retourne le coup joué (row, col),
+        # ou None si la colonne est pleine (le plateau n'est alors pas modifié).
+        piece_humain = self.adversaire(self.piece_ia)
+        for (row, c) in self.board.getPossibleMoves():
+            if c == col:
+                self.board.makeMove(row, c, piece_humain)
+                return (row, c)
+        return None
 
     def computerTurn(self):
         # Permet à l'ordinateur de jouer son tour.
-        # Le coup est choisi avec MinimaxAlphaBetaPruning().
-        pass
+        # Le coup est choisi avec MinimaxAlphaBetaPruning(), puis joué sur le plateau.
+        # Retourne le coup joué (row, col), ou None s'il n'y a plus de coup possible.
+        coup = self.MinimaxAlphaBetaPruning()
+        if coup is not None:
+            self.board.makeMove(coup[0], coup[1], self.piece_ia)
+        return coup
 
     def adversaire(self, piece):
         # Retourne le pion de l'autre joueur.
