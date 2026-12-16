@@ -92,24 +92,20 @@ class Play:
         if profondeur == 0 or board.gameOver():
             return self.evaluer(board)
 
-        if est_max:
-            piece = self.piece_ia
-        else:
-            piece = self.adversaire(self.piece_ia)
-
         moves = coups_du_centre_vers_les_bords(board.getPossibleMoves())
 
         if est_max:
             v = float("-inf")
             for (row, col) in moves:
                 successeur = copier_plateau(board)
-                successeur.makeMove(row, col, piece)
+                successeur.makeMove(row, col, self.piece_ia)
                 v = max(v, self.valeur_minimax(successeur, profondeur - 1, alpha, beta, False))
                 if v >= beta:
                     return v  # coupure beta
                 alpha = max(alpha, v)
         else:
             v = float("inf")
+            piece = self.adversaire(self.piece_ia)
             for (row, col) in moves:
                 successeur = copier_plateau(board)
                 successeur.makeMove(row, col, piece)

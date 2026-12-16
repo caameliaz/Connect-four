@@ -4,10 +4,11 @@
 # L'apparence (couleurs, polices, bois, boutons, cartes) vient de theme.py ; les images des
 # personnages viennent de assets_loader.py.
 #
-# Trois écrans : l'accueil, le choix du mode, et la partie.
+# Écrans : l'accueil, le choix du mode (avec le choix de l'adversaire), la partie,
+# « Comparer les IA » et « Détails de la partie ».
 #
-# Pour l'instant, dans les deux modes, les deux joueurs jouent à tour de rôle avec la souris,
-# pour voir le rendu. L'IA sera branchée aux étapes 9 et 10 du plan.
+# Dans le mode Humain contre IA, l'humain clique sur une colonne et l'IA répond.
+# Dans le mode IA 1 contre IA 2, les deux IA jouent toutes seules.
 
 import ctypes
 import math
@@ -50,17 +51,16 @@ CARTE_DERNIER = pygame.Rect(PX + 156, 354, 144, 84)
 CARTE_IA = pygame.Rect(PX, 450, PL, 150)
 BOUTON_REJOUER = pygame.Rect(PX, 612, 144, 46)
 BOUTON_MENU = pygame.Rect(PX + 156, 612, 144, 46)
-# Les trois boutons de vitesse (mode IA 1 contre IA 2), sous « Rejouer » et « Menu »
 # Le bouton « Lab » qui apparaît à la fin de la partie, à la place des boutons de vitesse
 BOUTON_DETAIL = pygame.Rect(PX + 32, 664, 236, 32)
+# Les trois boutons de vitesse (mode IA 1 contre IA 2), sous « Rejouer » et « Menu »
 BOUTONS_VITESSE = [pygame.Rect(PX + 32 + i * 78, 664, 72, 32) for i in range(3)]
 
-# Les infos de l'IA : pas encore calculées (étapes 6 à 10), on affiche « - » en attendant.
+# Les lignes de la carte « Infos de l'IA » (« - » tant qu'aucune IA n'a joué).
 INFOS_IA = ["Heuristique", "Profondeur", "Noeuds explorés", "Temps de calcul"]
 
 # Accueil et choix du mode
 MILIEU = theme.LARGEUR // 2
-MENU_L = 800
 ACCUEIL_Y = 138                # haut du bloc de l'accueil (le bloc fait environ 380 px : il est centré)
 HAUTEUR_ACCUEIL_TETE = 150
 BOUTON_JOUER = pygame.Rect(MILIEU - 410, ACCUEIL_Y + 324, 400, 58)
@@ -646,7 +646,7 @@ class Game:
             message = mode["tour"][self.joueur]
         theme.ecrire(self.ecran, message, 20, (60, 34, 18), (PLAQUE_TOUR.centerx, PLAQUE_TOUR.centery - 1), True, "center")
 
-        # Les cartes d'infos : les vraies (coups, colonne) puis celles de l'IA (à venir)
+        # Les cartes d'infos : la partie (coups, colonne) puis le dernier coup de l'IA
         theme.dessiner_carte_info(self.ecran, CARTE_COUPS, "Coups joués", str(self.nombre_de_coups()))
         if self.derniere_colonne == 0:
             colonne = "-"
@@ -663,7 +663,8 @@ class Game:
             theme.ecrire(self.ecran, valeurs[i], 16, theme.TEXTE, (CARTE_IA.right - 16, y), True, "topright")
 
         self.dessiner_boutons()
-        if self.mode == "humain_ia":
+        # À la fin de la partie, le bouton « Lab » prend cette place : on n'écrit plus le message.
+        if self.mode == "humain_ia" and self.etat != "fin":
             theme.ecrire(self.ecran, "Clique sur une colonne", 14, theme.TEXTE_DISCRET,
                          (PX + PL // 2, 668), False, "midtop")
 

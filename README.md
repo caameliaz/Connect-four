@@ -15,7 +15,7 @@ Avant de coder quoi que ce soit, lire dans cet ordre :
 
 ## État d'avancement
 
-Voir `docs/PLAN.md`. À ce stade, seule la mise en place (étape 0) est faite : la structure, la documentation et les fichiers vides avec leurs signatures.
+Tout ce que demande l'énoncé est fait : les classes `ConnectFourBoard` et `Play`, l'algorithme Minimax avec élagage alpha-bêta, deux heuristiques et les deux modes. En plus : le choix de l'adversaire (Smart Jack ou Ganon Jack), le réglage de la vitesse, l'écran « Comparer les IA » et les détails de fin de partie. Le suivi des étapes est dans `docs/PLAN.md`.
 
 ## Installation
 
@@ -25,7 +25,7 @@ Voir `docs/PLAN.md`. À ce stade, seule la mise en place (étape 0) est faite : 
    git clone https://github.com/caameliaz/Connect-four.git
    cd Connect-four
    ```
-3. L'interface graphique demandera `pygame` (`pip install pygame`) : ce sera nécessaire à partir de l'étape 3.
+3. Installer `pygame`, pour l'interface graphique : `pip install pygame` (si l'installation échoue avec une version très récente de Python, essayer `pip install pygame-ce`).
 
 ## Lancer
 
@@ -42,7 +42,8 @@ Le style de l'interface (fond brun, bois, laiton, cartes, boutons) reprend le st
 ```
 connect_four.py   classe ConnectFourBoard (plateau, règles, heuristiques)
 play.py           classe Play (humanTurn, computerTurn, MinimaxAlphaBetaPruning)
-gui.py            interface Pygame (accueil, choix du mode, partie)
+comparaison.py    mesures de l'écran « Comparer les IA »
+gui.py            interface Pygame (accueil, choix du mode, partie, comparaison, détails)
 theme.py          design system : couleurs, police, bois et laiton dessinés par le code
 assets_loader.py  chargement des têtes et des pièces des personnages
 assets/           images de Jack et des robots (têtes, pièces)

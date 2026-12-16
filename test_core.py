@@ -1,5 +1,7 @@
 # Tests avec de simples assert (pas de pytest).
-# Sera rempli au fur et à mesure des étapes 1, 2, 6, 7 et 8.
+# Lancer : python test_core.py
+# On vérifie le plateau et les règles, les deux heuristiques, l'alpha-bêta, la classe Play
+# et les mesures de l'écran « Comparer les IA ».
 
 from connect_four import ConnectFourBoard, ROWS, COLS, FENETRES, VICTOIRE
 from play import Play, copier_plateau, coups_du_centre_vers_les_bords

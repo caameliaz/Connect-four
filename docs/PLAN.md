@@ -28,8 +28,8 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [ ] Étape 14 — Choix de la profondeur et de l'heuristique de chaque IA dans l'écran de choix du mode
 
 ## Fin
-- [ ] Étape 15 — Relecture finale
+- [x] Étape 15 — Relecture finale — 2026-12-16 — docs/logs/2026-12-16_session-02.md
 - [ ] Étape 16 — Explications (`docs/EXPLICATIONS.md`) : le fichier existe déjà et est complété à chaque étape ; ici, relecture finale
 
 ## Prochaine étape
-Étape 15 — Relecture finale du projet : mettre à jour `README.md` (il dit encore que seule l'étape 0 est faite : décrire le projet fini, comment lancer `python main.py` et `python test_core.py`, `pip install pygame`), vérifier `CLAUDE.md` (arbre des fichiers), relancer les tests, relire que `.gitignore` couvre `__pycache__/`, `.venv/`, `.vscode/`. Puis étape 16 : relecture de `docs/EXPLICATIONS.md`. Les bonus 12 à 14 ne sont pas faits (hors énoncé, pas demandés).
+Étape 16 — Relecture finale de `docs/EXPLICATIONS.md`. La formulation du jeu (question 1 de l'énoncé) y est ajoutée. L'étape 14 (bonus hors énoncé) n'est pas faite.

@@ -9,12 +9,28 @@ L'énoncé impose deux classes :
 - `ConnectFourBoard` : le plateau et les règles (`board`, `getPossibleMoves`, `makeMove`, `win`, `gameOver`, `heuristicEval`) ;
 - `Play` : le déroulement (`humanTurn`, `computerTurn`, `MinimaxAlphaBetaPruning`).
 
+## La formulation du jeu (question 1 de l'énoncé)
+Formuler un jeu, c'est le décrire avec les mots du cours (chapitre 4, section 4.2.1).
+
+| Élément | Puissance 4 | Dans le code |
+|---|---|---|
+| Joueurs | MAX = l'IA, MIN = son adversaire | `Play` |
+| État | matrice 6 × 7 (0 = vide, 1 ou 2 = pion) et le joueur qui doit jouer | `board` |
+| État initial S0 | plateau vide, le joueur 1 commence | `ConnectFourBoard()` |
+| Actions | lâcher un pion dans une colonne non pleine (7 au plus) | `getPossibleMoves()` |
+| `successorsFn(s, p)` | les couples (action, plateau obtenu) | `copier_plateau` + `makeMove` |
+| `terminalTest(s)` | 4 pions alignés ou plateau plein | `gameOver()` |
+| `utility(s)` | +1 si MAX gagne, −1 si MIN gagne, 0 si match nul | remplacée par `heuristicEval` |
+
+L'arbre du jeu a un facteur de branchement d'au plus 7 et une profondeur d'au plus 42 : il est trop grand pour être exploré en entier. On limite donc la profondeur, et `heuristicEval` remplace `utility` (cours, section 4.2.3), avec ±100 000 pour une victoire.
+
 ## 2. Les fichiers
 | Fichier | Rôle |
 |---|---|
 | `connect_four.py` | la classe `ConnectFourBoard` : **toutes** les règles du jeu sont ici et nulle part ailleurs |
 | `play.py` | la classe `Play` et l'algorithme alpha-bêta (étapes 8 et 9) |
-| `gui.py` | l'interface Pygame (accueil, choix du mode, partie) |
+| `comparaison.py` | les mesures de l'écran « Comparer les IA » (bonus) |
+| `gui.py` | l'interface Pygame (accueil, choix du mode, partie, comparaison, détails) |
 | `theme.py` | le « design system » : couleurs, police, bois, cartes, boutons |
 | `assets_loader.py` | chargement des images des personnages (têtes et pièces) |
 | `main.py` | point d'entrée : `python main.py` |
@@ -29,7 +45,7 @@ L'énoncé impose deux classes :
 
 - `getPossibleMoves()` : pour chaque colonne qui n'est pas pleine, renvoie la case `(row, col)` où le pion tomberait, c'est-à-dire la case vide la plus basse. Il y a au plus 7 coups possibles.
 - `makeMove(row, col, piece)` : pose le pion si `(row, col)` fait partie des coups possibles, sinon refuse (renvoie `False`). On ne peut donc pas tricher en posant un pion en l'air.
-- `win(piece)` : pour chaque case et chacune des 4 directions (droite, bas, deux diagonales), on regarde si 4 pions de `piece` se suivent.
+- `win(piece)` : on regarde les 69 groupes de 4 cases alignées, préparés à l'avance dans les 4 directions (droite, bas, deux diagonales). Si l'un d'eux contient 4 pions de `piece`, c'est gagné.
 - `gameOver()` : vrai si quelqu'un a gagné, ou s'il n'y a plus de coup possible (match nul).
 
 **Pourquoi 4 directions suffisent.** Un alignement se lit toujours dans un sens ; on part de son premier pion (en haut à gauche) et on regarde vers la droite, vers le bas ou en diagonale vers le bas. Les autres sens donneraient les mêmes alignements.
@@ -39,11 +55,9 @@ L'énoncé impose deux classes :
 *Petit ajout hors énoncé :* `getWinningLine(piece)` renvoie les 4 cases gagnantes. `win` s'en sert, et l'interface s'en sert pour tracer la barre dorée sur les 4 pions.
 
 ### Étapes 3 à 5c — L'interface
-**Ce qu'on fait.** Une fenêtre Pygame avec trois écrans : accueil, choix du mode, partie. Le plateau est en bois avec 42 trous, la face avant passe devant les pions (on les voit tomber à travers les trous, comme sur un vrai Puissance 4). Les pièces sont des pièces de métal avec la tête du personnage. À droite, un panneau montre qui joue, le nombre de coups, le dernier coup et des cases réservées aux infos de l'IA.
+**Ce qu'on fait.** Une fenêtre Pygame avec trois écrans : accueil, choix du mode, partie. Le plateau est en bois avec 42 trous, la face avant passe devant les pions (on les voit tomber à travers les trous, comme sur un vrai Puissance 4). Les pièces sont des pièces de métal avec la tête du personnage. À droite, un panneau montre qui joue, le nombre de coups, le dernier coup et les infos de l'IA.
 
 **Pourquoi.** Voir le jeu tôt permet de vérifier les règles à l'écran. Le style (bois, laiton, cartes) est celui du projet précédent (Knight's Tour) pour avoir une identité visuelle commune. Tout ce qui est apparence est dans `theme.py`, pour changer le style à un seul endroit.
-
-**À noter.** Pour l'instant, dans les deux modes, c'est la souris qui joue les deux camps : l'IA sera branchée aux étapes 9 et 10.
 
 ### Étape 6 — Heuristique 1 : `heuristicEval(piece)`
 **Le problème.** Minimax ne peut pas explorer tout l'arbre du jeu (beaucoup trop grand). Il s'arrête donc à une profondeur limite et, là, il lui faut un **nombre** qui dit « cet état est bon ou mauvais pour moi ». C'est le rôle de `heuristicEval`.
@@ -55,7 +69,7 @@ L'énoncé impose deux classes :
 
 Une ligne gagnante est « encore possible » pour un joueur si elle ne contient **aucun pion de l'adversaire**.
 
-**Notre adaptation au Puissance 4.** Une « ligne » est un groupe de 4 cases alignées. Il y en a **69** : 24 horizontales, 21 verticales, 12 diagonales et 12 anti-diagonales. On les calcule une seule fois au chargement du fichier (`FENETRES`), puis `heuristicEval` les parcourt :
+**Notre adaptation au Puissance 4.** Une « ligne » est un groupe de 4 cases alignées. Il y en a **69** : 24 horizontales, 21 verticales, 12 diagonales et 12 anti-diagonales. On les calcule une seule fois au chargement du fichier (`FENETRES`). La fonction `compter_lignes` les parcourt et compte, pour chaque ligne, mes pions et ceux de l'adversaire (elle sert aussi à l'heuristique 2). Ensuite `heuristicEval` donne la note :
 
 - si la ligne ne contient aucun pion adverse, elle compte pour moi ;
 - si elle ne contient aucun de mes pions, elle compte pour l'adversaire ;
@@ -103,7 +117,7 @@ Le résultat est exactement le même que le Minimax sans élagage, mais avec bea
 
 **Une astuce qui ne change pas le résultat.** Les coups sont essayés du centre vers les bords (colonnes 3, 2, 4, 1, 5, 0, 6). Les bons coups sont souvent au centre : on trouve vite une bonne valeur, donc plus de branches sont coupées. L'algorithme reste celui du cours. À valeur égale, l'IA garde le coup le plus central.
 
-**Le compteur `noeuds`.** Il compte les positions visitées. Il sert aux tests (prouver que l'élagage visite moins de positions) et plus tard à l'affichage dans le panneau.
+**Le compteur `noeuds`.** Il compte les positions visitées. Il sert aux tests (prouver que l'élagage visite moins de positions) et à l'affichage dans le panneau.
 
 **Vérification.** Tests : ordre des colonnes ; l'IA joue le coup gagnant immédiat ; l'IA bloque l'alignement de 3 de l'adversaire (avec les deux heuristiques) ; le plateau n'est pas modifié par la recherche ; pas de coup sur un plateau plein ; sur 4 plateaux et les 2 heuristiques, la valeur d'alpha-bêta est **identique** à celle d'un Minimax sans élagage, avec moins de noeuds. Temps depuis un plateau vide : profondeur 4 → 172 noeuds (0,01 s), profondeur 6 → 1 248 noeuds (0,10 s) avec l'heuristique 1.
 
@@ -118,8 +132,6 @@ Le résultat est exactement le même que le Minimax sans élagage, mais avec bea
 3. Si quelqu'un a aligné 4 pions ou si le plateau est plein, la partie s'arrête comme avant.
 
 L'IA réfléchit après l'affichage du pion de Jack, pour qu'on le voie arriver avant le calcul. Profondeur utilisée : 4 coups (`PROFONDEUR_IA` dans `gui.py`), heuristique 1 (celle du cours). Le calcul prend moins d'un dixième de seconde.
-
-**Provisoire.** Dans le mode IA 1 contre IA 2, les deux camps se jouent encore à la souris : ce sera remplacé à l'étape 10.
 
 **Vérification.** Tests : `humanTurn` pose le pion 1 et le fait monter colonne par colonne ; il refuse une colonne pleine sans rien modifier ; `computerTurn` pose un pion 2 ; `None` sur un plateau plein ; une partie complète Humain contre IA se termine sans erreur. Test de l'interface sans fenêtre : l'IA répond à chaque clic (0,03 s au plus par coup) et a gagné la partie contre des clics sans stratégie.
 
@@ -138,7 +150,7 @@ Chaque IA a son propre objet `Play` sur le même plateau, avec son pion et son h
 - **IA 1** (Robot, pion 1, joue en premier) : heuristique 1, celle du cours ;
 - **IA 2** (robot méchant, pion 2) : heuristique 2.
 
-Les deux utilisent Minimax alpha-bêta à la même profondeur (4), donc seule l'heuristique les distingue, comme le demande l'énoncé. La partie se joue toute seule : à chaque tour, l'IA dont c'est le tour appelle `computerTurn()`. Une pause de 0,7 s après l'arrivée de chaque pion permet de suivre la partie. Le jeu à deux souris provisoire a disparu ; le panneau indique « Les deux IA jouent toutes seules ».
+Les deux utilisent Minimax alpha-bêta à la même profondeur (4), donc seule l'heuristique les distingue, comme le demande l'énoncé. La partie se joue toute seule : à chaque tour, l'IA dont c'est le tour appelle `computerTurn()`. Une pause après l'arrivée de chaque pion (0,7 s au réglage normal) permet de suivre la partie.
 
 **À savoir.** Les deux IA sont déterministes (pas de hasard) : lancer deux fois la partie donne exactement la même partie. Le hasard n'est pas dans l'énoncé, on n'en a pas ajouté.
 
@@ -192,6 +204,4 @@ Les mesures se font une par image pour que la fenêtre ne se fige pas (« Calcul
 **Vérification.** Tests : l'alpha-bêta visite moins de noeuds que le Minimax simple (sauf profondeur 1 où il y a égalité), une partie de comparaison se termine, `Play` garde noeuds, valeur et temps. Captures des écrans contrôlées.
 
 ## 4. Ce qui reste à faire
-- **Étapes 15 et 16** : relecture finale du projet (README, tests, documents), puis relecture de ce fichier.
-
-Ce fichier sera complété à chacune de ces étapes.
+- **Étape 16** : relecture finale de ce fichier.

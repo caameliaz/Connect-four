@@ -49,10 +49,7 @@ class ConnectFourBoard:
         # Crée un plateau vide : toutes les cases de la matrice board valent 0.
         self.board = []
         for row in range(ROWS):
-            ligne = []
-            for col in range(COLS):
-                ligne.append(0)
-            self.board.append(ligne)
+            self.board.append([0] * COLS)     # une ligne de 7 cases vides
 
     def getPossibleMoves(self):
         # Retourne les coups possibles : pour chaque colonne non pleine,
@@ -109,18 +106,13 @@ class ConnectFourBoard:
                 return False
         return True
 
-    def heuristicEval(self, piece):
-        # Heuristique 1, celle du cours (Chapitre 4, Exemple 3 du Tic-tac-toe) :
-        #     heuristicEval(s) = X(s) - O(s)
-        # X(s) = nombre de lignes gagnantes encore possibles pour piece (aucun pion adverse dedans),
-        # O(s) = nombre de lignes gagnantes encore possibles pour l'adversaire.
-        # Une « ligne » est un groupe de 4 cases alignées (les 69 de FENETRES).
-        # Plus le résultat est grand, meilleur est l'état pour le joueur piece.
-        # Si quelqu'un a déjà aligné 4 pions, on renvoie VICTOIRE (ou -VICTOIRE) : la formule seule
-        # ne verrait pas la différence entre un 4 aligné et une simple ligne encore possible.
+    def compter_lignes(self, piece):
+        # Sert aux deux heuristiques : pour chacune des 69 lignes, compte mes pions et ceux de l'adversaire.
+        # Retourne (gain, comptes) :
+        # - gain vaut VICTOIRE si piece a déjà aligné 4 pions, -VICTOIRE si c'est l'adversaire, 0 sinon ;
+        # - comptes est la liste des (mes_pions, pions_adverses), un par ligne (vide si quelqu'un a gagné).
         adversaire = 3 - piece
-        mes_lignes = 0
-        lignes_adverses = 0
+        comptes = []
         for fenetre in FENETRES:
             mes_pions = 0
             pions_adverses = 0
@@ -130,9 +122,27 @@ class ConnectFourBoard:
                 elif self.board[r][c] == adversaire:
                     pions_adverses += 1
             if mes_pions == 4:
-                return VICTOIRE
+                return VICTOIRE, []
             if pions_adverses == 4:
-                return -VICTOIRE
+                return -VICTOIRE, []
+            comptes.append((mes_pions, pions_adverses))
+        return 0, comptes
+
+    def heuristicEval(self, piece):
+        # Heuristique 1, celle du cours (Chapitre 4, Exemple 3 du Tic-tac-toe) :
+        #     heuristicEval(s) = X(s) - O(s)
+        # X(s) = nombre de lignes gagnantes encore possibles pour piece (aucun pion adverse dedans),
+        # O(s) = nombre de lignes gagnantes encore possibles pour l'adversaire.
+        # Une « ligne » est un groupe de 4 cases alignées (les 69 de FENETRES).
+        # Plus le résultat est grand, meilleur est l'état pour le joueur piece.
+        # Si quelqu'un a déjà aligné 4 pions, on renvoie VICTOIRE (ou -VICTOIRE) : la formule seule
+        # ne verrait pas la différence entre un 4 aligné et une simple ligne encore possible.
+        gain, comptes = self.compter_lignes(piece)
+        if gain != 0:
+            return gain
+        mes_lignes = 0
+        lignes_adverses = 0
+        for mes_pions, pions_adverses in comptes:
             if pions_adverses == 0:
                 mes_lignes += 1
             if mes_pions == 0:
@@ -148,20 +158,12 @@ class ConnectFourBoard:
         # Puis chaque pion dans la colonne du centre (la plus utile, elle est dans le plus de lignes)
         # rapporte BONUS_CENTRE, et chaque pion adverse au centre le retire.
         # Comme pour la 1, un joueur qui a déjà gagné donne VICTOIRE (ou -VICTOIRE).
+        gain, comptes = self.compter_lignes(piece)
+        if gain != 0:
+            return gain
         adversaire = 3 - piece
         total = 0
-        for fenetre in FENETRES:
-            mes_pions = 0
-            pions_adverses = 0
-            for r, c in fenetre:
-                if self.board[r][c] == piece:
-                    mes_pions += 1
-                elif self.board[r][c] == adversaire:
-                    pions_adverses += 1
-            if mes_pions == 4:
-                return VICTOIRE
-            if pions_adverses == 4:
-                return -VICTOIRE
+        for mes_pions, pions_adverses in comptes:
             if pions_adverses == 0:
                 total += POIDS_LIGNE[mes_pions]
             if mes_pions == 0:
