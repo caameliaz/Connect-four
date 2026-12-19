@@ -1,25 +1,15 @@
-# Le « design system » du jeu : tout ce qui décide de l'apparence, au même endroit.
-# C'est le style « Cavalier Jack » du projet chess (Knight's Tour), repris tel quel :
-# fond brun foncé, panneaux en bois avec des coins en laiton, cartes creusées, boutons en bois,
-# texte crème. Les écrans (gui.py) n'écrivent aucune couleur ni aucune police eux-mêmes.
-#
-# Le bois est dessiné par le code : on dessine sur une petite surface (1 « gros pixel » = P pixels
-# de l'écran), puis on l'agrandit sans lissage. Ça donne l'aspect pixel art.
-
 import random
 import pygame
 
-# ---------- Fenêtre ----------
 LARGEUR = 1060
 HAUTEUR = 730
-P = 3                          # un gros pixel du bois = 3 pixels de l'écran
+P = 3
 
-# ---------- Couleurs ----------
-FOND = (28, 18, 14)            # fond de la fenêtre
-CONTOUR = (30, 15, 11)         # trait sombre autour de toutes les pièces de bois
-TEXTE = (250, 238, 205)        # texte principal (crème)
-TEXTE_DISCRET = (222, 194, 156)  # petits libellés
-OR = (255, 205, 80)            # sous-titres, barre gagnante
+FOND = (28, 18, 14)
+CONTOUR = (30, 15, 11)
+TEXTE = (250, 238, 205)
+TEXTE_DISCRET = (222, 194, 156)
+OR = (255, 205, 80)
 
 BOIS = (108, 67, 48)
 BOIS_CLAIR = (132, 84, 58)
@@ -29,7 +19,7 @@ BORD_FONCE = (60, 32, 27)
 CREUX = (62, 30, 19)
 CREUX_FONCE = (40, 18, 12)
 CREUX_CLAIR = (88, 50, 35)
-CARTE = (56, 32, 22)           # fond d'une carte creusée
+CARTE = (56, 32, 22)
 LAITON = (176, 128, 68)
 LAITON_CLAIR = (222, 174, 100)
 LAITON_FONCE = (112, 72, 38)
@@ -41,14 +31,12 @@ PLANCHE_OMBRE = (110, 64, 34)
 CREME = (235, 209, 160)
 CREME_CLAIR = (247, 230, 190)
 CREME_FONCE = (205, 172, 124)
-ARRIERE_PLATEAU = (34, 22, 14)  # on le voit à travers les trous du plateau
-HALO = (88, 50, 35)            # derrière la tête de celui qui a la main
+ARRIERE_PLATEAU = (34, 22, 14)
+HALO = (88, 50, 35)
 
-# Boutons : (face, face quand la souris est dessus, ombre)
 BOUTON_PRINCIPAL = ((222, 156, 62), (240, 176, 84), (140, 84, 34))
 BOUTON_SECONDAIRE = ((158, 100, 62), (178, 118, 76), (96, 56, 36))
 
-# ---------- Polices (lisses, comme dans chess) ----------
 POLICES = {}
 
 
@@ -60,16 +48,13 @@ def police(taille, gras=False):
 
 
 def ecrire(surface, texte, taille, couleur, position, gras=False, ancre="topleft"):
-    # Écrit le texte et retourne son rectangle. L'ancre est un nom d'attribut de pygame.Rect :
-    # "topleft", "center", "midtop", "topright"...
     image = police(taille, gras).render(texte, True, couleur)
     rect = image.get_rect(**{ancre: position})
     surface.blit(image, rect)
     return rect
 
 
-# ---------- Petits outils de dessin du bois ----------
-CACHE = {}                     # chaque image de bois n'est fabriquée qu'une fois
+CACHE = {}
 
 
 def petite(largeur, hauteur):
@@ -91,8 +76,6 @@ def assombrir_couleur(couleur, part):
 
 
 def veines(surface, zone, base, clair, fonce, graine, vertical=False, densite=0.55):
-    # Du bois : une couleur unie avec de petites veines plus claires ou plus foncées.
-    # La graine fixe le hasard : le dessin est toujours le même.
     x0, y0, largeur, hauteur = zone
     surface.fill(base, zone)
     hasard = random.Random(graine)
@@ -124,7 +107,6 @@ def arrondir_coins(surface):
 
 
 def biseau(surface, zone, clair, fonce):
-    # Un pixel de lumière en haut et à gauche, un pixel d'ombre en bas et à droite.
     x, y, largeur, hauteur = zone
     surface.fill(clair, (x, y, largeur, 1))
     surface.fill(clair, (x, y, 1, hauteur))
@@ -147,9 +129,7 @@ def rivet(surface, x, y):
     surface.set_at((x + 1, y + 1), BORD_FONCE)
 
 
-# ---------- Les pièces du design system ----------
 def panneau(largeur, hauteur):
-    # Grand cadre en bois avec un creux sombre au milieu et une plaque de laiton à chaque coin.
     cle = ("panneau", largeur, hauteur)
     if cle not in CACHE:
         s = petite(largeur, hauteur)
@@ -170,7 +150,6 @@ def panneau(largeur, hauteur):
 
 
 def carte(largeur, hauteur):
-    # Une carte creusée qui contient des chiffres : un cadre en bois autour d'un creux sombre.
     cle = ("carte", largeur, hauteur)
     if cle not in CACHE:
         s = petite(largeur, hauteur)
@@ -188,7 +167,6 @@ def carte(largeur, hauteur):
 
 
 def plaque(largeur, hauteur):
-    # Une plaque de parchemin dans un cadre de bois, avec 4 rivets (le message « Tour de … »).
     cle = ("plaque", largeur, hauteur)
     if cle not in CACHE:
         s = petite(largeur, hauteur)
@@ -208,7 +186,6 @@ def plaque(largeur, hauteur):
 
 
 def bouton(largeur, hauteur, face, ombre):
-    # Une touche de bois en relief : bord haut éclairé, bande du bas plus sombre.
     cle = ("bouton", largeur, hauteur, face, ombre)
     if cle not in CACHE:
         s = petite(largeur, hauteur)
@@ -226,8 +203,6 @@ def bouton(largeur, hauteur, face, ombre):
 
 
 def cadre_plateau(largeur, hauteur, marge):
-    # Le cadre en bois autour de la grille (largeur x hauteur), avec ses plaques de laiton et ses clous.
-    # L'image est plus grande que la grille de la marge, des quatre côtés.
     total_l = largeur + 2 * marge
     total_h = hauteur + 2 * marge
     cle = ("cadre", largeur, hauteur, marge)
@@ -242,7 +217,7 @@ def cadre_plateau(largeur, hauteur, marge):
         equerre = max(4, trou - 2)
         for x, y in ((2, 2), (l - 2 - equerre, 2), (2, h - 2 - equerre), (l - 2 - equerre, h - 2 - equerre)):
             plaque_laiton(s, x, y, equerre)
-        for t in (0.35, 0.65):                         # des clous au milieu des côtés
+        for t in (0.35, 0.65):
             rivet(s, round(l * t), 2)
             rivet(s, round(l * t), h - 4)
         for t in (0.35, 0.65):
@@ -254,7 +229,6 @@ def cadre_plateau(largeur, hauteur, marge):
 
 
 def face_plateau(largeur, hauteur):
-    # La face du plateau : des planches claires avec des joints, des veines et des clous.
     cle = ("face", largeur, hauteur)
     if cle not in CACHE:
         s = petite(largeur, hauteur)
@@ -271,9 +245,7 @@ def face_plateau(largeur, hauteur):
     return CACHE[cle]
 
 
-# ---------- Éléments prêts à poser sur un écran ----------
 def dessiner_bouton(surface, zone, texte, survol, principal, taille=20):
-    # Un bouton orange (action principale) ou brun (les autres), avec son texte au centre.
     if principal:
         face, face_survol, ombre = BOUTON_PRINCIPAL
     else:
@@ -286,7 +258,6 @@ def dessiner_bouton(surface, zone, texte, survol, principal, taille=20):
 
 
 def dessiner_carte_info(surface, zone, libelle, valeur):
-    # Une carte creusée avec un petit libellé et une grosse valeur (comme « Squares visited 1 / 64 »).
     surface.blit(carte(zone.w, zone.h), zone)
     ecrire(surface, libelle, 15, TEXTE_DISCRET, (zone.x + 16, zone.y + 14))
     ecrire(surface, valeur, 28, TEXTE, (zone.x + 16, zone.y + 36), True)

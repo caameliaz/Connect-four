@@ -17,7 +17,7 @@ Projet Python 3 + Pygame (Projet 4 : jeu Puissance 4 avec Minimax et élagage al
 
 ## 3. Règles de code
 - Le code doit avoir l'air **fait par une étudiante** : simple, lisible, fonctions et classes ordinaires, boucles et `if`. Pas de dataclasses, de décorateurs, de classes abstraites, de threads, de typage lourd ni de one-liners malins.
-- **Commentaires et docstrings en FRANÇAIS** (l'étudiante les lit pour comprendre). Identifiants en anglais : les noms de l'énoncé sont exacts (`ConnectFourBoard`, `getPossibleMoves`, `makeMove`, `win`, `gameOver`, `heuristicEval`, `Play`, `humanTurn`, `computerTurn`, `MinimaxAlphaBetaPruning`), tout le reste en snake_case.
+- **Le code n'a plus de commentaires ni de docstrings** : ne pas en ajouter. Les explications vont dans `docs/EXPLICATIONS.md` (en français). Identifiants en anglais pour les noms de l'énoncé, qui sont exacts (`ConnectFourBoard`, `getPossibleMoves`, `makeMove`, `win`, `gameOver`, `heuristicEval`, `Play`, `humanTurn`, `computerTurn`, `MinimaxAlphaBetaPruning`), tout le reste en snake_case.
 - Bibliothèque standard + `pygame` uniquement.
 - Ne rien ajouter que l'énoncé ne demande pas : pas de Negamax, pas de table de transposition, pas de classes supplémentaires en dehors de celles de `docs/SPEC.md`.
 - Chaque règle du jeu vit à **un seul endroit** : la classe `ConnectFourBoard`. L'interface graphique et `Play` la réutilisent, ils ne la réécrivent jamais.
