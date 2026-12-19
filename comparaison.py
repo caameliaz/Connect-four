@@ -6,6 +6,7 @@ from play import Play, copier_plateau
 COUPS_POSITION = [3, 3, 2, 4, 4, 2, 1, 5]
 
 PROFONDEURS = [1, 2, 3, 4, 5]
+PAIRES = [(1, 2), (1, 3), (2, 3)]
 
 
 def position_de_mesure():
@@ -54,7 +55,7 @@ def mesurer_recherche(profondeur):
     simple = (compteur[0], time.time() - debut)
 
     resultats = [simple]
-    for heuristique in [1, 2]:
+    for heuristique in [1, 2, 3]:
         jeu = Play(board, profondeur, heuristique, 1)
         debut = time.time()
         jeu.MinimaxAlphaBetaPruning()
@@ -62,8 +63,7 @@ def mesurer_recherche(profondeur):
     return resultats
 
 
-def jouer_partie_ia(profondeur, heuristique_premier):
-    heuristique_second = 3 - heuristique_premier
+def jouer_partie_ia(profondeur, heuristique_premier, heuristique_second):
     board = ConnectFourBoard()
     ia_1 = Play(board, profondeur, heuristique_premier, 1)
     ia_2 = Play(board, profondeur, heuristique_second, 2)

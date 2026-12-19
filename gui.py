@@ -49,16 +49,27 @@ MODE_CARTE_1 = pygame.Rect(MILIEU - 400, 140, 380, 340)
 MODE_CARTE_2 = pygame.Rect(MILIEU + 20, 140, 380, 340)
 BOUTON_RETOUR = pygame.Rect(MILIEU - 130, 520, 260, 46)
 
-FENETRE_ADVERSAIRE = pygame.Rect(MILIEU - 370, 110, 740, 480)
-CARTE_SMART = pygame.Rect(MILIEU - 330, 200, 310, 270)
-CARTE_GANON = pygame.Rect(MILIEU + 20, 200, 310, 270)
+FENETRE_ADVERSAIRE = pygame.Rect(MILIEU - 500, 110, 1000, 480)
+CARTE_SMART = pygame.Rect(MILIEU - 470, 200, 300, 270)
+CARTE_GANON = pygame.Rect(MILIEU - 150, 200, 300, 270)
+CARTE_SUPER = pygame.Rect(MILIEU + 170, 200, 300, 270)
 BOUTON_ANNULER = pygame.Rect(MILIEU - 110, 506, 220, 46)
+
+FENETRE_IA = pygame.Rect(MILIEU - 300, 170, 600, 360)
+BOUTONS_IA = {}
+for joueur in (1, 2):
+    for numero in (1, 2, 3):
+        BOUTONS_IA[(joueur, numero)] = pygame.Rect(MILIEU - 90 + (numero - 1) * 110, 164 + joueur * 82, 96, 46)
+BOUTON_COMMENCER = pygame.Rect(MILIEU - 230, 446, 220, 46)
+BOUTON_ANNULER_IA = pygame.Rect(MILIEU + 10, 446, 220, 46)
 
 ADVERSAIRES = {
     "smart": {"perso": "robot", "nom": "Smart Jack", "heuristique": 1,
               "texte": "Compte les lignes encore possibles"},
     "ganon": {"perso": "mechant", "nom": "Ganon Jack", "heuristique": 2,
              "texte": "Préfère les lignes presque complètes"},
+    "super": {"perso": "mechant", "nom": "Super Ganon", "heuristique": 3,
+             "texte": "Repère aussi les menaces jouables"},
 }
 
 PERSOS_CARTE = {"humain_ia": ("jack", "robot"), "ia_ia": ("robot", "mechant")}
@@ -160,21 +171,24 @@ class Game:
         for profondeur in comparaison.PROFONDEURS:
             self.labo_taches.append(("recherche", profondeur))
         for profondeur in comparaison.PROFONDEURS:
-            self.labo_taches.append(("partie", profondeur, 1))
-            self.labo_taches.append(("partie", profondeur, 2))
+            for a, b in comparaison.PAIRES:
+                self.labo_taches.append(("partie", profondeur, a, b))
+                self.labo_taches.append(("partie", profondeur, b, a))
         self.labo_total = len(self.labo_taches)
         self.labo_recherche = {}
         self.labo_parties = {}
         self.decalage_detail = 0
         self.vitesse = "normal"
         self.adversaire = "smart"
+        self.choix_ia = {1: 1, 2: 2}
         self.appliquer_adversaire()
         self.nouvelle_partie()
 
     def nouvelle_partie(self):
         self.plateau = ConnectFourBoard()
         self.partie = Play(self.plateau, PROFONDEUR_IA, ADVERSAIRES[self.adversaire]["heuristique"], 2)
-        self.ias = {1: Play(self.plateau, PROFONDEUR_IA, 1, 1), 2: Play(self.plateau, PROFONDEUR_IA, 2, 2)}
+        self.ias = {1: Play(self.plateau, PROFONDEUR_IA, self.choix_ia[1], 1),
+                    2: Play(self.plateau, PROFONDEUR_IA, self.choix_ia[2], 2)}
         self.temps_dernier_coup = pygame.time.get_ticks()
         self.historique = []
         self.decalage_detail = 0
@@ -302,7 +316,15 @@ class Game:
             return self.boutons_mode()
         if self.ecran_courant == "adversaire":
             return [(CARTE_SMART, None, "smart", False), (CARTE_GANON, None, "ganon", False),
-                    (BOUTON_ANNULER, "Annuler", "annuler", False)]
+                    (CARTE_SUPER, None, "super", False), (BOUTON_ANNULER, "Annuler", "annuler", False)]
+        if self.ecran_courant == "choix_ia":
+            liste = []
+            for (joueur, numero), zone in BOUTONS_IA.items():
+                action = "h_" + str(joueur) + "_" + str(numero)
+                liste.append((zone, "h" + str(numero), action, self.choix_ia[joueur] == numero))
+            liste.append((BOUTON_COMMENCER, "Commencer", "commencer", True))
+            liste.append((BOUTON_ANNULER_IA, "Annuler", "annuler", False))
+            return liste
         liste = [(BOUTON_REJOUER, "Rejouer", "rejouer", True), (BOUTON_MENU, "Menu", "menu", False)]
         if self.etat == "fin":
             liste.append((BOUTON_DETAIL, "Lab : détails de la partie", "detail", False))
@@ -323,7 +345,7 @@ class Game:
             self.en_cours = False
         elif action == "humain_ia":
             self.ecran_courant = "adversaire"
-        elif action == "smart" or action == "ganon":
+        elif action in ADVERSAIRES:
             self.adversaire = action
             self.appliquer_adversaire()
             self.mode = "humain_ia"
@@ -332,7 +354,12 @@ class Game:
         elif action == "annuler":
             self.ecran_courant = "mode"
         elif action == "ia_ia":
-            self.mode = action
+            self.ecran_courant = "choix_ia"
+        elif action.startswith("h_"):
+            joueur, numero = action.split("_")[1:]
+            self.choix_ia[int(joueur)] = int(numero)
+        elif action == "commencer":
+            self.mode = "ia_ia"
             self.nouvelle_partie()
             self.ecran_courant = "jeu"
         elif action == "retour":
@@ -383,6 +410,9 @@ class Game:
         elif self.ecran_courant == "adversaire":
             self.dessiner_choix_mode()
             self.dessiner_fenetre_adversaire()
+        elif self.ecran_courant == "choix_ia":
+            self.dessiner_choix_mode()
+            self.dessiner_fenetre_ia()
         elif self.ecran_courant == "labo":
             self.dessiner_labo()
         elif self.ecran_courant == "detail":
@@ -427,7 +457,7 @@ class Game:
         theme.ecrire(self.ecran, "Contre qui veux-tu jouer ?", 30, theme.TEXTE,
                      (MILIEU, FENETRE_ADVERSAIRE.y + 34), True, "midtop")
         souris = pygame.mouse.get_pos()
-        for zone, cle in ((CARTE_SMART, "smart"), (CARTE_GANON, "ganon")):
+        for zone, cle in ((CARTE_SMART, "smart"), (CARTE_GANON, "ganon"), (CARTE_SUPER, "super")):
             adv = ADVERSAIRES[cle]
             self.ecran.blit(theme.carte(zone.w, zone.h), zone)
             tete = al.tete_a_hauteur(self.tetes[adv["perso"]][0], 120)
@@ -436,6 +466,20 @@ class Game:
             theme.ecrire(self.ecran, adv["texte"], 15, theme.TEXTE_DISCRET, (zone.centerx, zone.y + 208), False, "midtop")
             if zone.collidepoint(souris):
                 pygame.draw.rect(self.ecran, theme.OR, zone.inflate(8, 8), 3, border_radius=8)
+        self.dessiner_boutons()
+
+    def dessiner_fenetre_ia(self):
+        voile = pygame.Surface((theme.LARGEUR, theme.HAUTEUR), pygame.SRCALPHA)
+        voile.fill((0, 0, 0, 165))
+        self.ecran.blit(voile, (0, 0))
+        self.ecran.blit(theme.panneau(FENETRE_IA.w, FENETRE_IA.h), FENETRE_IA)
+        theme.ecrire(self.ecran, "Quelle heuristique pour chaque IA ?", 30, theme.TEXTE,
+                     (MILIEU, FENETRE_IA.y + 34), True, "midtop")
+        for joueur in (1, 2):
+            theme.ecrire(self.ecran, "IA " + str(joueur), 26, theme.OR,
+                         (MILIEU - 170, BOUTONS_IA[(joueur, 1)].centery), True, "center")
+        theme.ecrire(self.ecran, "h1 : cours   h2 : lignes pondérées   h3 : menaces jouables", 15, theme.TEXTE_DISCRET,
+                     (MILIEU, 408), False, "midtop")
         self.dessiner_boutons()
 
     def dessiner_partie(self):
@@ -532,7 +576,7 @@ class Game:
     def nom_heuristique(self, jeu):
         if jeu.heuristique == 1:
             return "1 (cours)"
-        return "2"
+        return str(jeu.heuristique)
 
     def dessiner_panneau_droit(self):
         mode = MODES[self.mode]
@@ -575,7 +619,7 @@ class Game:
         if tache[0] == "recherche":
             self.labo_recherche[tache[1]] = comparaison.mesurer_recherche(tache[1])
         else:
-            self.labo_parties[(tache[1], tache[2])] = comparaison.jouer_partie_ia(tache[1], tache[2])
+            self.labo_parties[(tache[1], tache[2], tache[3])] = comparaison.jouer_partie_ia(tache[1], tache[2], tache[3])
 
     def ecrire_cellules(self, y, textes, centres, couleur=None, gras=False):
         if couleur is None:
@@ -594,52 +638,61 @@ class Game:
         x, y = CARTE_LABO_1.x, CARTE_LABO_1.y
         theme.ecrire(self.ecran, "Coût de la recherche pour choisir un coup (même position, milieu de partie)", 17, theme.OR,
                      (x + 20, y + 12), True)
-        centres = [110, 245, 345, 485, 585, 725, 825, 950]
-        theme.ecrire(self.ecran, "Minimax simple", 15, theme.TEXTE_DISCRET, (295, y + 48), True, "midtop")
-        theme.ecrire(self.ecran, "Alpha-bêta, h1 (Smart Jack)", 15, theme.TEXTE_DISCRET, (535, y + 48), True, "midtop")
-        theme.ecrire(self.ecran, "Alpha-bêta, h2 (Ganon Jack)", 15, theme.TEXTE_DISCRET, (775, y + 48), True, "midtop")
-        self.ecrire_cellules(y + 72, ["Profondeur", "Noeuds", "Temps", "Noeuds", "Temps", "Noeuds", "Temps", "Noeuds évités"],
-                             centres, theme.TEXTE_DISCRET)
+        centres = [90, 190, 270, 360, 440, 530, 610, 700, 780, 920]
+        theme.ecrire(self.ecran, "Minimax simple", 15, theme.TEXTE_DISCRET, (230, y + 48), True, "midtop")
+        theme.ecrire(self.ecran, "Alpha-bêta, h1", 15, theme.TEXTE_DISCRET, (400, y + 48), True, "midtop")
+        theme.ecrire(self.ecran, "Alpha-bêta, h2", 15, theme.TEXTE_DISCRET, (570, y + 48), True, "midtop")
+        theme.ecrire(self.ecran, "Alpha-bêta, h3", 15, theme.TEXTE_DISCRET, (740, y + 48), True, "midtop")
+        theme.ecrire(self.ecran, "Noeuds évités", 15, theme.TEXTE_DISCRET, (920, y + 48), True, "midtop")
+        self.ecrire_cellules(y + 72, ["Profondeur", "Noeuds", "Temps", "Noeuds", "Temps", "Noeuds", "Temps",
+                                      "Noeuds", "Temps", "h1 / h2 / h3"], centres, theme.TEXTE_DISCRET)
         for i in range(len(comparaison.PROFONDEURS)):
             profondeur = comparaison.PROFONDEURS[i]
             ligne_y = y + 104 + i * 28
+            textes = [str(profondeur)]
             if profondeur in self.labo_recherche:
-                simple, h1, h2 = self.labo_recherche[profondeur]
-                evites_1 = 100 - 100 * h1[0] // simple[0]
-                evites_2 = 100 - 100 * h2[0] // simple[0]
-                textes = [str(profondeur), formater_nombre(simple[0]), formater_temps(simple[1]),
-                          formater_nombre(h1[0]), formater_temps(h1[1]), formater_nombre(h2[0]), formater_temps(h2[1]),
-                          str(evites_1) + " % / " + str(evites_2) + " %"]
+                mesures = self.labo_recherche[profondeur]
+                evites = []
+                for noeuds, temps in mesures:
+                    textes = textes + [formater_nombre(noeuds), formater_temps(temps)]
+                for noeuds, temps in mesures[1:]:
+                    evites.append(str(100 - 100 * noeuds // mesures[0][0]) + " %")
+                textes.append(" / ".join(evites))
             else:
-                textes = [str(profondeur), "...", "...", "...", "...", "...", "...", "..."]
+                textes = textes + ["..."] * 9
             self.ecrire_cellules(ligne_y, textes, centres)
 
         self.ecran.blit(theme.carte(CARTE_LABO_2.w, CARTE_LABO_2.h), CARTE_LABO_2)
         x, y = CARTE_LABO_2.x, CARTE_LABO_2.y
-        theme.ecrire(self.ecran, "Parties h1 contre h2 (même profondeur des deux côtés)", 17, theme.OR, (x + 20, y + 12), True)
-        centres = [110, 300, 400, 520, 720, 820, 940]
-        theme.ecrire(self.ecran, "Quand h1 commence", 15, theme.TEXTE_DISCRET, (400, y + 44), True, "midtop")
-        theme.ecrire(self.ecran, "Quand h2 commence", 15, theme.TEXTE_DISCRET, (820, y + 44), True, "midtop")
-        self.ecrire_cellules(y + 68, ["Profondeur", "Gagnant", "Coups", "Temps", "Gagnant", "Coups", "Temps"],
-                             centres, theme.TEXTE_DISCRET)
+        theme.ecrire(self.ecran, "Parties entre heuristiques : gagnant, coups, temps", 17, theme.OR, (x + 20, y + 12), True)
+        centres = [90, 200, 350, 500, 650, 800, 950]
+        colonne = 1
+        sous_titres = ["Profondeur"]
+        for a, b in comparaison.PAIRES:
+            theme.ecrire(self.ecran, "h" + str(a) + " contre h" + str(b), 15, theme.TEXTE_DISCRET,
+                         ((centres[colonne] + centres[colonne + 1]) // 2, y + 44), True, "midtop")
+            sous_titres = sous_titres + ["h" + str(a) + " commence", "h" + str(b) + " commence"]
+            colonne += 2
+        self.ecrire_cellules(y + 68, sous_titres, centres, theme.TEXTE_DISCRET)
         for i in range(len(comparaison.PROFONDEURS)):
             profondeur = comparaison.PROFONDEURS[i]
             ligne_y = y + 92 + i * 26
             textes = [str(profondeur)]
-            for premier in [1, 2]:
-                if (profondeur, premier) in self.labo_parties:
-                    gagnant, coups, duree = self.labo_parties[(profondeur, premier)]
-                    if gagnant == 0:
-                        nom = "Nul"
+            for a, b in comparaison.PAIRES:
+                for premier, second in [(a, b), (b, a)]:
+                    if (profondeur, premier, second) in self.labo_parties:
+                        gagnant, coups, duree = self.labo_parties[(profondeur, premier, second)]
+                        if gagnant == 0:
+                            nom = "Nul"
+                        else:
+                            nom = "h" + str(gagnant)
+                        textes.append(nom + " · " + str(coups) + " · " + formater_temps(duree))
                     else:
-                        nom = "h" + str(gagnant)
-                    textes = textes + [nom, str(coups), formater_temps(duree)]
-                else:
-                    textes = textes + ["...", "...", "..."]
+                        textes.append("...")
             self.ecrire_cellules(ligne_y, textes, centres)
 
-        theme.ecrire(self.ecran, "h1 = heuristique du cours (X - O), h2 = lignes pondérées par le nombre de pions. "
-                     "Mêmes profondeur et algorithme des deux côtés : seule l'heuristique change.",
+        theme.ecrire(self.ecran, "h1 = cours (X - O), h2 = lignes pondérées, h3 = h2 + menaces jouables. "
+                     "Même profondeur et même algorithme : seule l'heuristique change.",
                      14, theme.TEXTE_DISCRET, (MILIEU, 634), False, "midtop")
         self.dessiner_boutons()
 

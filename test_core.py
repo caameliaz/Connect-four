@@ -421,15 +421,15 @@ def test_partie_ia_contre_ia():
 
 def test_comparaison_recherche():
     for profondeur in [1, 2, 3]:
-        simple, h1, h2 = mesurer_recherche(profondeur)
-        assert h1[0] <= simple[0] and h2[0] <= simple[0]
+        simple, h1, h2, h3 = mesurer_recherche(profondeur)
+        assert h1[0] <= simple[0] and h2[0] <= simple[0] and h3[0] <= simple[0]
         if profondeur >= 3:
-            assert h1[0] < simple[0] and h2[0] < simple[0]
+            assert h1[0] < simple[0] and h2[0] < simple[0] and h3[0] < simple[0]
 
 
 def test_comparaison_partie():
-    gagnant, coups, duree = jouer_partie_ia(2, 1)
-    assert gagnant in [0, 1, 2]
+    gagnant, coups, duree = jouer_partie_ia(2, 1, 3)
+    assert gagnant in [0, 1, 3]
     assert 7 <= coups <= 42
     assert duree >= 0
 
