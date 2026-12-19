@@ -237,6 +237,33 @@ def test_heuristique_valeur_de_victoire_la_plus_grande():
     assert b.heuristicEval2(1) < VICTOIRE
 
 
+def test_heuristique3_victoire():
+    b = ConnectFourBoard()
+    poser(b, [(5, 0, 1), (5, 1, 1), (5, 2, 1), (5, 3, 1)])
+    assert b.heuristicEval3(1) == VICTOIRE
+    assert b.heuristicEval3(2) == -VICTOIRE
+
+
+def test_heuristique3_menace_jouable():
+    b = ConnectFourBoard()
+    poser(b, [(5, 0, 1), (5, 1, 1), (5, 2, 1)])
+    assert b.heuristicEval3(1) == b.heuristicEval2(1) + 500
+
+
+def test_heuristique3_menace_en_l_air():
+    b = ConnectFourBoard()
+    poser(b, [(5, 0, 2), (5, 1, 2), (5, 2, 1), (4, 0, 1), (4, 1, 1), (4, 2, 1)])
+    assert b.heuristicEval3(1) == b.heuristicEval2(1)
+    poser(b, [(5, 3, 2)])
+    assert b.heuristicEval3(1) == b.heuristicEval2(1) + 500
+
+
+def test_heuristique3_menace_adverse_jouable():
+    b = ConnectFourBoard()
+    poser(b, [(5, 0, 2), (5, 1, 2), (5, 2, 2)])
+    assert b.heuristicEval3(1) == b.heuristicEval2(1) - 500
+
+
 def partie_de_depart(coups):
     b = ConnectFourBoard()
     piece = 1
@@ -269,7 +296,7 @@ def test_ia_prend_la_victoire_immediate():
 def test_ia_bloque_la_victoire_de_l_adversaire():
     b = ConnectFourBoard()
     poser(b, [(5, 1, 1), (5, 2, 1), (5, 3, 1), (5, 0, 2), (4, 1, 2)])
-    for heuristique in [1, 2]:
+    for heuristique in [1, 2, 3]:
         jeu = Play(b, profondeur=3, heuristique=heuristique, piece_ia=2)
         assert jeu.MinimaxAlphaBetaPruning() == (5, 4)
 
@@ -294,7 +321,7 @@ def test_ia_plateau_plein_pas_de_coup():
 def test_elagage_meme_valeur_que_minimax_simple():
     departs = [[3], [3, 3, 2, 4, 1], [0, 6, 3, 3, 4, 2, 2, 5], [3, 4, 3, 4, 3, 4, 2, 2, 1, 1]]
     for coups in departs:
-        for heuristique in [1, 2]:
+        for heuristique in [1, 2, 3]:
             b = partie_de_depart(coups)
             if len(coups) % 2 == 0:
                 piece_ia = 1
@@ -446,6 +473,10 @@ if __name__ == "__main__":
     test_heuristique2_victoire()
     test_heuristique2_differente_de_la_1()
     test_heuristique_valeur_de_victoire_la_plus_grande()
+    test_heuristique3_victoire()
+    test_heuristique3_menace_jouable()
+    test_heuristique3_menace_en_l_air()
+    test_heuristique3_menace_adverse_jouable()
     test_ordre_des_coups_centre_d_abord()
     test_ia_prend_la_victoire_immediate()
     test_ia_bloque_la_victoire_de_l_adversaire()

@@ -54,6 +54,8 @@ class Play:
         return 1
 
     def evaluer(self, board):
+        if self.heuristique == 3:
+            return board.heuristicEval3(self.piece_ia)
         if self.heuristique == 2:
             return board.heuristicEval2(self.piece_ia)
         return board.heuristicEval(self.piece_ia)

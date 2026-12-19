@@ -3,9 +3,6 @@ COLS = 7
 
 VICTOIRE = 100000
 
-POIDS_LIGNE = [0, 1, 10, 100]
-BONUS_CENTRE = 3
-
 
 def creer_fenetres():
     fenetres = []
@@ -76,51 +73,14 @@ class ConnectFourBoard:
                 return False
         return True
 
-    def compter_lignes(self, piece):
-        adversaire = 3 - piece
-        comptes = []
-        for fenetre in FENETRES:
-            mes_pions = 0
-            pions_adverses = 0
-            for r, c in fenetre:
-                if self.board[r][c] == piece:
-                    mes_pions += 1
-                elif self.board[r][c] == adversaire:
-                    pions_adverses += 1
-            if mes_pions == 4:
-                return VICTOIRE, []
-            if pions_adverses == 4:
-                return -VICTOIRE, []
-            comptes.append((mes_pions, pions_adverses))
-        return 0, comptes
-
     def heuristicEval(self, piece):
-        gain, comptes = self.compter_lignes(piece)
-        if gain != 0:
-            return gain
-        mes_lignes = 0
-        lignes_adverses = 0
-        for mes_pions, pions_adverses in comptes:
-            if pions_adverses == 0:
-                mes_lignes += 1
-            if mes_pions == 0:
-                lignes_adverses += 1
-        return mes_lignes - lignes_adverses
+        import heuristiques
+        return heuristiques.heuristique_1(self, piece)
 
     def heuristicEval2(self, piece):
-        gain, comptes = self.compter_lignes(piece)
-        if gain != 0:
-            return gain
-        adversaire = 3 - piece
-        total = 0
-        for mes_pions, pions_adverses in comptes:
-            if pions_adverses == 0:
-                total += POIDS_LIGNE[mes_pions]
-            if mes_pions == 0:
-                total -= POIDS_LIGNE[pions_adverses]
-        for row in range(ROWS):
-            if self.board[row][COLS // 2] == piece:
-                total += BONUS_CENTRE
-            elif self.board[row][COLS // 2] == adversaire:
-                total -= BONUS_CENTRE
-        return total
+        import heuristiques
+        return heuristiques.heuristique_2(self, piece)
+
+    def heuristicEval3(self, piece):
+        import heuristiques
+        return heuristiques.heuristique_3(self, piece)
