@@ -28,6 +28,7 @@ L'arbre du jeu a un facteur de branchement d'au plus 7 et une profondeur d'au pl
 | Fichier | Rôle |
 |---|---|
 | `connect_four.py` | la classe `ConnectFourBoard` : **toutes** les règles du jeu sont ici et nulle part ailleurs |
+| `heuristiques.py` | les 3 heuristiques (voir la section 4) |
 | `play.py` | la classe `Play` et l'algorithme alpha-bêta (étapes 8 et 9) |
 | `comparaison.py` | les mesures de l'écran « Comparer les IA » (bonus) |
 | `gui.py` | l'interface Pygame (accueil, choix du mode, partie, comparaison, détails) |
@@ -203,5 +204,49 @@ Les mesures se font une par image pour que la fenêtre ne se fige pas (« Calcul
 
 **Vérification.** Tests : l'alpha-bêta visite moins de noeuds que le Minimax simple (sauf profondeur 1 où il y a égalité), une partie de comparaison se termine, `Play` garde noeuds, valeur et temps. Captures des écrans contrôlées.
 
-## 4. Ce qui reste à faire
+## 4. `heuristiques.py` et les 3 heuristiques
+Cette section décrit l'état actuel du code et remplace, pour les heuristiques et les choix d'IA, ce qui est dit dans les étapes plus haut.
+
+Toutes les heuristiques sont dans `heuristiques.py`, qui se lit de haut en bas : les constantes, `compter_lignes`, puis `heuristique_1`, `heuristique_2` et `heuristique_3`. Chaque fonction reçoit le plateau et le pion. L'énoncé demande que `heuristicEval(piece)` soit une méthode de `ConnectFourBoard` : elle existe toujours (avec `heuristicEval2` et `heuristicEval3`) et appelle simplement la fonction correspondante. L'import est fait dans la méthode, parce que `heuristiques.py` importe lui-même `connect_four.py`.
+
+`compter_lignes` parcourt les 69 lignes de 4 cases et compte, pour chacune, mes pions et ceux de l'adversaire. Les trois heuristiques renvoient `VICTOIRE` ou `-VICTOIRE` si la partie est déjà gagnée.
+
+### h1 : les lignes encore possibles
+- **Ce qu'elle fait :** X(s) − O(s), mes lignes sans pion adverse moins les lignes adverses sans pion à moi.
+- **Pourquoi :** c'est celle du cours (chapitre 4, Exemple 3), et l'énoncé demande une heuristique.
+
+### h2 : les lignes pondérées
+- **Ce qu'elle fait :** une ligne encore possible vaut 1, 10 ou 100 points selon qu'elle contient 1, 2 ou 3 pions, et chaque pion dans la colonne du centre vaut 3 points de plus.
+- **Pourquoi :** il faut au moins deux heuristiques distinctes pour le mode IA 1 contre IA 2.
+- **Ce qu'elle voit de plus que h1 :** les lignes presque pleines.
+
+### h3 : les menaces jouables
+- **Ce qu'elle fait :** elle part de h2. Une ligne avec 3 pions d'un joueur et une case vide **jouable tout de suite** (elle fait partie de `getPossibleMoves()`) rapporte 500 points de plus si c'est ma ligne, et en retire 500 si c'est celle de l'adversaire. Si la case vide est « en l'air », il n'y a pas de bonus.
+- **Pourquoi :** une ligne de 3 qu'on peut compléter au prochain coup est bien plus dangereuse qu'une ligne de 3 dont la case n'est pas encore accessible.
+- **Ce qu'elle voit de plus que h2 :** les lignes qu'on peut compléter au prochain coup.
+- **Sa limite :** elle ne regarde pas à qui c'est le tour. Ma menace est notée +500 même si l'adversaire joue avant moi et peut la boucher.
+
+### Résultats réels de `comparaison.py`
+Parties aux profondeurs 1 à 5, chaque paire dans les deux sens (10 parties par paire). Les IA n'ont pas de hasard : relancer donne les mêmes gagnants.
+
+| Paire | Victoires | Nuls |
+|---|---|---|
+| h1 contre h2 | h1 : 4, h2 : 6 | 0 |
+| h1 contre h3 | h1 : 5, h3 : 4 | 1 |
+| h2 contre h3 | h2 : 3, h3 : 6 | 1 |
+
+Coût pour choisir un coup depuis la position de mesure (le temps dépend de l'ordinateur) :
+
+| Profondeur | Minimax simple | alpha-bêta h1 | alpha-bêta h2 | alpha-bêta h3 |
+|---|---|---|---|---|
+| 3 | 343 noeuds, 10 ms | 237 noeuds, 7 ms | 241 noeuds, 7 ms | 241 noeuds, 20 ms |
+| 4 | 2 149 noeuds, 68 ms | 451 noeuds, 13 ms | 748 noeuds, 33 ms | 968 noeuds, 90 ms |
+| 5 | 14 781 noeuds, 477 ms | 5 530 noeuds, 176 ms | 5 674 noeuds, 376 ms | 6 041 noeuds, 584 ms |
+
+**Ce qu'on peut en dire.** h3 fait mieux que h2 (6 victoires à 3), mais pas mieux que h1 (4 à 5) : une heuristique plus riche ne gagne pas forcément. Elle coûte aussi plus cher, parce qu'elle compte les lignes deux fois et visite ici plus de noeuds. Dix parties par paire, c'est trop peu pour conclure.
+
+### Dans l'interface
+En Humain contre IA, un troisième adversaire, **Super Ganon**, joue avec h3 (même tête que Ganon Jack, même algorithme, même profondeur). En IA 1 contre IA 2, une fenêtre permet de choisir h1, h2 ou h3 pour chaque IA ; le réglage de départ est h1 contre h2. L'écran « Comparer les IA » mesure les trois.
+
+## 5. Ce qui reste à faire
 - **Étape 16** : relecture finale de ce fichier.

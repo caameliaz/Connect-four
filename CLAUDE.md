@@ -69,9 +69,10 @@ Projet Python 3 + Pygame (Projet 4 : jeu Puissance 4 avec Minimax et élagage al
 CLAUDE.md                  ce fichier
 README.md                  présentation et lancement
 docs/                      PDF, SPEC.md, PLAN.md, logs/, EXPLICATIONS.md (complété à chaque étape)
-connect_four.py            classe ConnectFourBoard (plateau, règles, heuristiques)
+connect_four.py            classe ConnectFourBoard (plateau, règles)
+heuristiques.py            les 3 heuristiques
 play.py                    classe Play (tour humain, tour de l'IA, MinimaxAlphaBetaPruning)
-comparaison.py             bonus : mesures de l'écran « Comparer les IA » (Minimax simple, alpha-bêta h1 et h2, parties h1 contre h2)
+comparaison.py             bonus : mesures de l'écran « Comparer les IA » (Minimax simple, alpha-bêta h1, h2 et h3, parties entre heuristiques)
 gui.py                     interface Pygame (accueil, choix du mode, partie)
 theme.py                   design system (style de chess) : couleurs, police, bois, cartes, boutons
 assets_loader.py           chargement des têtes et des pièces des personnages

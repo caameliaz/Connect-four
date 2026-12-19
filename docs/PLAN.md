@@ -31,5 +31,10 @@ L'interface vient tôt dans le plan, pour voir le jeu à l'écran. Les règles r
 - [x] Étape 15 — Relecture finale — 2026-12-16 — docs/logs/2026-12-16_session-02.md
 - [ ] Étape 16 — Explications (`docs/EXPLICATIONS.md`) : le fichier existe déjà et est complété à chaque étape ; ici, relecture finale
 
+## Heuristiques (demandé)
+- [x] Étape 17 — Retrait des commentaires du code — 2026-12-19 — docs/logs/2026-12-19_session-01.md
+- [x] Étape 18 — `heuristiques.py` et heuristique 3 (menaces jouables) + tests — 2026-12-19 — docs/logs/2026-12-19_session-01.md
+- [x] Étape 19 — h3 dans l'interface et la comparaison, choix de l'heuristique de chaque IA (la partie « heuristique » de l'étape 14 ; le choix de la profondeur n'est pas fait) — 2026-12-19 — docs/logs/2026-12-19_session-01.md
+
 ## Prochaine étape
 Étape 16 — Relecture finale de `docs/EXPLICATIONS.md`. La formulation du jeu (question 1 de l'énoncé) y est ajoutée. L'étape 14 (bonus hors énoncé) n'est pas faite.

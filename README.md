@@ -2,7 +2,7 @@
 
 Modélisation du jeu Puissance 4 (Connect Four) et joueur artificiel basé sur Minimax avec élagage alpha-bêta, avec une interface Pygame. Projet 4 du module Problem Solving (Chapitre 4 : Adversarial Search).
 
-Deux modes : **Humain contre IA** et **IA 1 contre IA 2** (deux heuristiques différentes).
+Deux modes : **Humain contre IA** et **IA 1 contre IA 2** (heuristiques au choix).
 
 ## Reprendre le projet
 
@@ -15,7 +15,7 @@ Avant de coder quoi que ce soit, lire dans cet ordre :
 
 ## État d'avancement
 
-Tout ce que demande l'énoncé est fait : les classes `ConnectFourBoard` et `Play`, l'algorithme Minimax avec élagage alpha-bêta, deux heuristiques et les deux modes. En plus : le choix de l'adversaire (Smart Jack ou Ganon Jack), le réglage de la vitesse, l'écran « Comparer les IA » et les détails de fin de partie. Le suivi des étapes est dans `docs/PLAN.md`.
+Tout ce que demande l'énoncé est fait : les classes `ConnectFourBoard` et `Play`, l'algorithme Minimax avec élagage alpha-bêta, trois heuristiques et les deux modes. En plus : le choix de l'adversaire (Smart Jack, Ganon Jack ou Super Ganon), le réglage de la vitesse, l'écran « Comparer les IA » et les détails de fin de partie. Le suivi des étapes est dans `docs/PLAN.md`.
 
 ## Installation
 
@@ -40,7 +40,8 @@ Le style de l'interface (fond brun, bois, laiton, cartes, boutons) reprend le st
 ## Organisation
 
 ```
-connect_four.py   classe ConnectFourBoard (plateau, règles, heuristiques)
+connect_four.py   classe ConnectFourBoard (plateau, règles)
+heuristiques.py   les 3 heuristiques
 play.py           classe Play (humanTurn, computerTurn, MinimaxAlphaBetaPruning)
 comparaison.py    mesures de l'écran « Comparer les IA »
 gui.py            interface Pygame (accueil, choix du mode, partie, comparaison, détails)
